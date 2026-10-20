@@ -42,7 +42,9 @@ public final class ClientEvents {
 
     @SubscribeEvent
     public static void tick(ClientTickEvent.Post e) {
-        if (Minecraft.getInstance().player == null) return;
+        Minecraft mc = Minecraft.getInstance();
+        // Paused means paused: no echoes, flicker or flashbacks behind the menu.
+        if (mc.player == null || mc.isPaused()) return;
         ClientState.update();
         NoclipClient.tick();
         GrabClient.tick();
