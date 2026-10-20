@@ -71,3 +71,7 @@ Inside the backrooms only, and only with `distortionShader` on:
   colourless on 6-9, red on Level !. `reduceFlashing` turns off the tracking jitter.
 - **Without Veil** (or `veilEffects` off): the vanilla `wrongness` post shader in three tiers at 5/15/30 minutes.
 - **Iris with a shaderpack active**: neither. The shaderpack owns the screen. Iris without a pack is fine.
+
+## License
+
+MIT. See [LICENSE](LICENSE).
