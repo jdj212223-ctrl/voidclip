@@ -1,6 +1,5 @@
 package com.voidclip.client.fx;
 
-import com.voidclip.VoidClip;
 import com.voidclip.VoidConfig;
 import com.voidclip.client.ClientState;
 import com.voidclip.client.sound.ClientSounds;
@@ -12,10 +11,8 @@ import com.voidclip.registry.ModSounds;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.player.LocalPlayer;
-import net.minecraft.client.renderer.PostChain;
 import net.minecraft.client.resources.sounds.SoundInstance;
 import net.minecraft.core.BlockPos;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.RandomSource;
@@ -30,13 +27,7 @@ import java.util.List;
 public final class TraumaFx {
     private static final RandomSource RANDOM = RandomSource.create();
     private static final List<Apparition> APPARITIONS = new ArrayList<>();
-    private static final ResourceLocation[] WRONGNESS = {
-            VoidClip.id("shaders/post/wrongness_1.json"),
-            VoidClip.id("shaders/post/wrongness_2.json"),
-            VoidClip.id("shaders/post/wrongness_3.json")
-    };
     private static int nextApparitionId = -1_000_000;
-    private static int shaderTier;
 
     /** Remaining ticks of a fluorescent flicker. */
     public static int flicker;
@@ -78,7 +69,7 @@ public final class TraumaFx {
             return false;
         });
 
-        shader(mc);
+        PostFx.tick(mc);
     }
 
     private static void startFlicker(Minecraft mc) {
@@ -124,28 +115,9 @@ public final class TraumaFx {
         }
     }
 
-    private static void shader(Minecraft mc) {
-        int tier = 0;
-        if (ClientState.inBackrooms() && VoidConfig.CLIENT.distortionShader.get()) {
-            long t = ClientState.visitTicks;
-            tier = t > 20 * 60 * 30 ? 3 : t > 20 * 60 * 15 ? 2 : t > 20 * 60 * 5 ? 1 : 0;
-        }
-        PostChain current = mc.gameRenderer.currentEffect();
-        boolean ours = current != null && current.getName().startsWith(VoidClip.MODID + ":");
-        if (tier == 0) {
-            if (ours) mc.gameRenderer.shutdownEffect();
-            shaderTier = 0;
-            return;
-        }
-        if (tier != shaderTier || current == null) {
-            mc.gameRenderer.loadEffect(WRONGNESS[tier - 1]);
-            shaderTier = tier;
-        }
-    }
-
     public static void reset() {
         APPARITIONS.clear();
         flicker = 0;
-        shaderTier = 0;
+        PostFx.reset();
     }
 }

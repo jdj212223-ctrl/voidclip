@@ -72,6 +72,7 @@ public final class VoidConfig {
         public final ModConfigSpec.BooleanValue efxReverb;
         public final ModConfigSpec.BooleanValue discreteEchoes;
         public final ModConfigSpec.BooleanValue distortionShader;
+        public final ModConfigSpec.BooleanValue veilEffects;
         public final ModConfigSpec.BooleanValue apparitions;
 
         Client(ModConfigSpec.Builder b) {
@@ -83,6 +84,9 @@ public final class VoidConfig {
                     .define("discreteEchoes", true);
             distortionShader = b.comment("Slow screen distortion that grows the longer you stay inside.")
                     .define("distortionShader", true);
+            veilEffects = b.comment("With Veil installed: fluorescent bloom, film grain, VHS colour bleed, lens warp and per-level",
+                            "colour grading instead of the plain distortion. Needs distortionShader. Off while an Iris shaderpack is active.")
+                    .define("veilEffects", true);
             apparitions = b.comment("Silhouettes in dark overworld corners.")
                     .define("apparitions", true);
         }

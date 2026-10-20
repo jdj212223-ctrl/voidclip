@@ -7,10 +7,15 @@ A liminal horror mod for **NeoForge 1.21.1**. Silence, echo, wrongness.
 ```
 ./gradlew build              # jar in build/libs/
 ./gradlew runClient          # dev client
+./gradlew runClient -Pveil   # dev client with Veil loaded (post-processing path)
 ./gradlew runGameTestServer  # generates every level and checks it's walkable
 ```
 
 Optional: [Simple Voice Chat](https://modrinth.com/plugin/simple-voice-chat) for voice echo. VoidClip runs fine without it.
+
+Optional: [Veil](https://modrinth.com/mod/veil) 4.5+ (FoundryMC, `foundry.veil:veil-neoforge-1.21.1` on
+maven.blamejared.com) for the full post-processing look. Veil 4.5.x supports Sodium 0.8.12+ and Iris on NeoForge;
+it refuses to load alongside Embeddium/Rubidium/Celeritas.
 
 ## Testing commands (op)
 
@@ -34,6 +39,7 @@ seeded (`world/LevelGenerators.java`). The floor is at y=8.
 | Echo | `client/sound/EchoEngine.java` (OpenAL EFX reverb on every source), `client/sound/ClientSounds.java` (long delayed returns, late footstep, overworld silence) |
 | Voice | `voice/` (SVC plugin: room reverb on the mic, delayed drifting echo from the wrong direction) |
 | Trauma | `data/` (NBT attachment), `client/fx/TraumaFx.java`, `client/gui/` |
+| Screen post-processing | `client/fx/PostFx.java` (decides what runs, per-level grading), `client/fx/veil/VeilFx.java` (the only Veil code) |
 | Entities | `entity/`, spawned by `entity/Director.java` |
 
 ## Assets
@@ -45,9 +51,23 @@ python3 -m venv .venv && .venv/bin/pip install numpy soundfile
 .venv/bin/python tools/gen_assets.py
 ```
 
+The Veil pipeline and its shaders are hand-written, not generated: `assets/voidclip/pinwheel/post/backrooms.json`,
+`assets/voidclip/pinwheel/shaders/program/backrooms*.{json,fsh}`.
+
 `soundfile` is required because Minecraft only positions mono Ogg Vorbis and ffmpeg's built-in encoder is stereo-only.
 
 ## Config
 
 `config/voidclip-common.toml`: noclip chances, trauma rate, overworld bleed, spawn rates.
 `config/voidclip-client.toml`: **`reduceFlashing`** (photosensitivity: replaces the rapid black/white grab flashing with a slow dark pulse), EFX reverb, delayed echoes, distortion shader, apparitions.
+
+## Post-processing
+
+Inside the backrooms only, and only with `distortionShader` on:
+
+- **With Veil** (and `veilEffects` on): one pipeline, `voidclip:backrooms`. Bright-pass bloom on the fluorescent panels,
+  film grain, VHS chroma bleed and a rolling tracking band, a barrel lens warp that grows over a 30-minute visit (and a
+  little with trauma), vignette, and per-level grading: sickly yellow on 0/37/3999/hub, cold and clinical on 324, almost
+  colourless on 6-9, red on Level !. `reduceFlashing` turns off the tracking jitter.
+- **Without Veil** (or `veilEffects` off): the vanilla `wrongness` post shader in three tiers at 5/15/30 minutes.
+- **Iris with a shaderpack active**: neither. The shaderpack owns the screen. Iris without a pack is fine.

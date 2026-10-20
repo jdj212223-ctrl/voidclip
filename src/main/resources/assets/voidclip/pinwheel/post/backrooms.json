@@ -1,0 +1,89 @@
+{
+  "stages": [
+    {
+      "type": "veil:blit",
+      "shader": "voidclip:backrooms_bright",
+      "in": "minecraft:main",
+      "out": "bright",
+      "clear": false
+    },
+    {
+      "type": "veil:blit",
+      "shader": "veil:core/blur",
+      "in": "bright",
+      "out": "quarter",
+      "clear": false
+    },
+    {
+      "type": "veil:blit",
+      "shader": "veil:core/blur",
+      "in": "quarter",
+      "out": "eighth",
+      "clear": false
+    },
+    {
+      "type": "veil:blit",
+      "shader": "veil:core/unblur",
+      "in": "eighth",
+      "out": "quarter",
+      "clear": false
+    },
+    {
+      "type": "veil:blit",
+      "shader": "veil:core/unblur",
+      "in": "quarter",
+      "out": "glow",
+      "clear": false
+    },
+    {
+      "type": "veil:blit",
+      "shader": "voidclip:backrooms",
+      "in": "minecraft:main",
+      "clear": false
+    }
+  ],
+  "framebuffers": {
+    "bright": {
+      "width": "q.screen_width / 2.0",
+      "height": "q.screen_height / 2.0",
+      "depth": false,
+      "filter": {
+        "blur": true
+      },
+      "format": "R11F_G11F_B10F"
+    },
+    "quarter": {
+      "width": "q.screen_width / 4.0",
+      "height": "q.screen_height / 4.0",
+      "depth": false,
+      "filter": {
+        "blur": true
+      },
+      "format": "R11F_G11F_B10F"
+    },
+    "eighth": {
+      "width": "q.screen_width / 8.0",
+      "height": "q.screen_height / 8.0",
+      "depth": false,
+      "filter": {
+        "blur": true
+      },
+      "format": "R11F_G11F_B10F"
+    },
+    "glow": {
+      "width": "q.screen_width / 2.0",
+      "height": "q.screen_height / 2.0",
+      "depth": false,
+      "filter": {
+        "blur": true
+      },
+      "format": "R11F_G11F_B10F"
+    }
+  },
+  "textures": {
+    "BloomSampler": {
+      "type": "framebuffer",
+      "name": "glow"
+    }
+  }
+}

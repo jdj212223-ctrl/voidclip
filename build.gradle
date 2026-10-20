@@ -20,6 +20,16 @@ repositories {
         url = 'https://maven.maxhenkel.de/repository/public'
         content { includeGroup 'de.maxhenkel.voicechat' }
     }
+    maven {
+        // Veil (FoundryMC) and its molang/glsl deps
+        name = 'blamejared'
+        url = 'https://maven.blamejared.com'
+        content {
+            includeGroup 'foundry.veil'
+            includeGroup 'gg.moonflower'
+            includeGroup 'io.github.ocelot'
+        }
+    }
 }
 
 neoForge {
@@ -62,6 +72,12 @@ neoForge {
 dependencies {
     // Simple Voice Chat API: optional at runtime, only loaded when SVC is installed.
     compileOnly "de.maxhenkel.voicechat:voicechat-api:${voicechat_api_version}"
+    // Veil: optional. Only client/fx/veil/ touches it; without it the vanilla post shader is used.
+    compileOnly "foundry.veil:veil-neoforge-${minecraft_version}:${veil_version}"
+    // Dev runs load Veil only when asked: ./gradlew runClient -Pveil
+    if (project.hasProperty('veil')) {
+        runtimeOnly "foundry.veil:veil-neoforge-${minecraft_version}:${veil_version}"
+    }
 }
 
 var generateModMetadata = tasks.register('generateModMetadata', ProcessResources) {

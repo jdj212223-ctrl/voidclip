@@ -35,3 +35,11 @@ type="optional"
 versionRange="[1.21.1-2.5.0,)"
 ordering="NONE"
 side="BOTH"
+
+# Post-processing (bloom, grain, lens warp, grading). Without it a simpler vanilla post shader is used.
+[[dependencies.${mod_id}]]
+modId="veil"
+type="optional"
+versionRange="[4.5.0,)"
+ordering="NONE"
+side="CLIENT"
