@@ -44,5 +44,5 @@ jobs:
           java: 21
           dependencies: |
             simple-voice-chat(optional){modrinth:9eGKb6K1}{curseforge:416089}
-            veil(optional)
+            veil(optional){modrinth:3KUWeVhG}
           fail-mode: skip
