@@ -1,0 +1,26 @@
+{
+  "display": {
+    "icon": {
+      "id": "voidclip:exit_door"
+    },
+    "title": {
+      "translate": "advancements.voidclip.you_got_away.title"
+    },
+    "description": {
+      "translate": "advancements.voidclip.you_got_away.description"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": false,
+    "hidden": true
+  },
+  "criteria": {
+    "e": {
+      "trigger": "voidclip:event",
+      "conditions": {
+        "event": "you_got_away"
+      }
+    }
+  },
+  "parent": "voidclip:backrooms/root"
+}

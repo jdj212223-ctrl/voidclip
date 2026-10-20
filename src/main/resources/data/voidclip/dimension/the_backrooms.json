@@ -1,0 +1,31 @@
+{
+  "type": "voidclip:the_backrooms",
+  "generator": {
+    "type": "voidclip:backrooms",
+    "biome_source": {
+      "type": "voidclip:backrooms",
+      "biomes": [
+        "voidclip:level_0",
+        "voidclip:level_1",
+        "voidclip:level_2",
+        "voidclip:level_3",
+        "voidclip:level_4",
+        "voidclip:level_5",
+        "voidclip:level_6",
+        "voidclip:level_7",
+        "voidclip:level_8",
+        "voidclip:level_9",
+        "voidclip:level_10",
+        "voidclip:level_11",
+        "voidclip:level_37",
+        "voidclip:level_94",
+        "voidclip:level_188",
+        "voidclip:level_324",
+        "voidclip:level_999",
+        "voidclip:level_3999",
+        "voidclip:level_end",
+        "voidclip:hub"
+      ]
+    }
+  }
+}

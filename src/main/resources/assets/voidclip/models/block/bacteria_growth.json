@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/carpet",
+  "render_type": "minecraft:cutout",
+  "textures": {
+    "wool": "voidclip:block/bacteria_growth",
+    "particle": "voidclip:block/bacteria_growth"
+  }
+}

@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/orientable",
+  "textures": {
+    "front": "voidclip:block/dead_computer_front",
+    "side": "voidclip:block/dead_computer_side",
+    "top": "voidclip:block/dead_computer_top"
+  }
+}

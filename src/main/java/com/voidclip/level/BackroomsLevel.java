@@ -1,0 +1,142 @@
+package com.voidclip.level;
+
+import com.voidclip.VoidClip;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.dimension.DimensionType;
+
+import javax.annotation.Nullable;
+import java.util.Arrays;
+import java.util.List;
+
+/**
+ * Every level lives in its own 2^20-block band along the X axis of the single backrooms dimension.
+ * Band index == ordinal, so position alone tells you where you are.
+ */
+public enum BackroomsLevel {
+    LEVEL_0("0", 5, 0xB8A659, 46f, 0.32f,
+            EchoProfile.reverb(2.4f, 0.55f, 0.6f, 1.6f).shape(0.8f, 0.9f, 0.6f).delays(0.025f, 0.035f).muffle(0.82f)
+                    .taps(new int[]{9}, new float[]{0.26f}).voice(0.35f, 0.35f).build()),
+    LEVEL_1("1", 14, 0x4A4C4E, 40f, 0.26f,
+            EchoProfile.reverb(7.5f, 0.95f, 0.9f, 2.4f).shape(0.35f, 0.55f, 1.4f).delays(0.05f, 0.08f).echo(0.25f, 0.4f)
+                    .taps(new int[]{15, 31}, new float[]{0.3f, 0.15f}).voice(0.75f, 0.45f).build()),
+    LEVEL_2("2", 4, 0x2E2A26, 26f, 0.22f,
+            EchoProfile.reverb(1.1f, 0.9f, 2.4f, 1.0f).shape(1f, 0.4f, 1.2f).delays(0.006f, 0.012f).echo(0.09f, 0.7f)
+                    .taps(new int[]{3, 5}, new float[]{0.35f, 0.2f}).voice(0.12f, 0.5f).build()),
+    LEVEL_3("3", 5, 0x1F1F22, 22f, 0.36f,
+            EchoProfile.reverb(3.5f, 0.85f, 1.1f, 1.8f).shape(0.5f, 0.6f, 1.1f).delays(0.03f, 0.05f)
+                    .taps(new int[]{10}, new float[]{0.25f}).voice(0.45f, 0.4f).build()),
+    LEVEL_4("4", 5, 0x8E8F86, 40f, 0.24f,
+            EchoProfile.reverb(1.4f, 0.4f, 0.4f, 1.0f).shape(0.9f, 1f, 0.5f).muffle(0.75f)
+                    .taps(new int[]{6}, new float[]{0.18f}).voice(0.3f, 0.3f).build()),
+    LEVEL_5("5", 6, 0x5A3A30, 34f, 0.2f,
+            EchoProfile.reverb(1.8f, 0.35f, 0.5f, 1.1f).shape(0.9f, 1f, 0.5f).muffle(0.7f)
+                    .taps(new int[]{8, 17}, new float[]{0.2f, 0.08f}).voice(0.5f, 0.3f).build()),
+    LEVEL_6("6", 4, 0x070707, 14f, 0.18f,
+            EchoProfile.reverb(4.5f, 0.5f, 0.8f, 2f).delays(0.04f, 0.06f).mod(0.4f).muffle(0.6f).wrong(0.04f)
+                    .taps(new int[]{12}, new float[]{0.3f}).voice(0.6f, 0.4f).build()),
+    LEVEL_7("7", 4, 0x030303, 10f, 0.16f,
+            EchoProfile.reverb(6f, 0.45f, 0.9f, 2.2f).delays(0.05f, 0.08f).mod(0.6f).muffle(0.55f).wrong(0.06f)
+                    .taps(new int[]{14, 29}, new float[]{0.3f, 0.12f}).voice(0.7f, 0.45f).build()),
+    LEVEL_8("8", 3, 0x0A0908, 12f, 0.12f,
+            EchoProfile.reverb(3f, 0.6f, 1.5f, 1.5f).delays(0.01f, 0.03f).mod(0.5f).wrong(0.06f).mirror()
+                    .taps(new int[]{7, 15}, new float[]{0.3f, 0.15f}).voice(0.4f, 0.5f).build()),
+    LEVEL_9("9", 5, 0x000000, 7f, 0.1f,
+            EchoProfile.reverb(8f, 0.3f, 1f, 2.6f).delays(0.06f, 0.1f).mod(0.8f).muffle(0.5f).wrong(0.08f).mirror()
+                    .taps(new int[]{10, 22}, new float[]{0.35f, 0.15f}).voice(0.8f, 0.5f).build()),
+    LEVEL_10("10", 28, 0x05060A, 48f, 0.08f,
+            EchoProfile.reverb(3f, 0.6f, 0.3f, 1.2f).delays(0.08f, 0.1f).wrong(0.02f)
+                    .taps(new int[]{20}, new float[]{0.2f}).voice(1.0f, 0.3f).build()),
+    LEVEL_11("11", 40, 0x3B3D40, 56f, 0.2f,
+            EchoProfile.reverb(9f, 0.8f, 0.6f, 2.4f).delays(0.1f, 0.1f).shape(0.6f, 0.8f, 1.2f)
+                    .taps(new int[]{24, 48}, new float[]{0.25f, 0.12f}).voice(1.2f, 0.4f).build()),
+    LEVEL_37("37", 7, 0xD8CE8E, 52f, 0.22f,
+            EchoProfile.reverb(5f, 1f, 1.4f, 2.2f).shape(0.7f, 0.8f, 1.6f).delays(0.02f, 0.04f).echo(0.15f, 0.3f)
+                    .taps(new int[]{12}, new float[]{0.3f}).voice(0.6f, 0.45f).build()),
+    LEVEL_94("94", 36, 0x0E0807, 30f, 0.06f,
+            EchoProfile.reverb(6f, 0.6f, 0.5f, 2f).delays(0.06f, 0.09f).mod(0.4f).wrong(0.03f)
+                    .taps(new int[]{18}, new float[]{0.25f}).voice(0.9f, 0.4f).build()),
+    LEVEL_188("188", 12, 0x2B2015, 36f, 0.14f,
+            EchoProfile.reverb(2f, 0.3f, 0.3f, 1.2f).muffle(0.7f)
+                    .taps(new int[]{14}, new float[]{0.15f}).voice(0.5f, 0.3f).build()),
+    LEVEL_324("324", 64, 0xE6E2C6, 96f, 0.1f,
+            EchoProfile.reverb(20f, 0.8f, 0.3f, 3f).shape(1f, 1f, 1.6f).delays(0.3f, 0.1f).gain(0.6f).mirror()
+                    .taps(new int[]{64, 128}, new float[]{0.45f, 0.18f}).voice(3.0f, 0.3f).build()),
+    LEVEL_999("999", 6, 0x020A04, 20f, 0.2f,
+            EchoProfile.reverb(2.5f, 0.7f, 0.8f, 1.4f).wrong(0.05f)
+                    .taps(new int[]{7}, new float[]{0.2f}).voice(0.4f, 0.4f).build()),
+    LEVEL_3999("3999", 5, 0xB8A659, 46f, 0f, null),
+    LEVEL_END("!", 5, 0x1A0000, 30f, 0.3f,
+            EchoProfile.reverb(3f, 0.8f, 1f, 1.8f).wrong(0.1f).mirror()
+                    .taps(new int[]{6, 12}, new float[]{0.3f, 0.2f}).voice(0.3f, 0.6f).build()),
+    HUB("hub", 8, 0x6B6658, 48f, 0.24f,
+            EchoProfile.reverb(3.2f, 0.7f, 0.7f, 1.6f)
+                    .taps(new int[]{10}, new float[]{0.2f}).voice(0.5f, 0.35f).build());
+
+    public static final int BAND = 1 << 20;
+    public static final ResourceKey<Level> DIMENSION = ResourceKey.create(Registries.DIMENSION, VoidClip.id("the_backrooms"));
+    public static final ResourceKey<DimensionType> DIMENSION_TYPE = ResourceKey.create(Registries.DIMENSION_TYPE, VoidClip.id("the_backrooms"));
+
+    /** The order noclipping takes you. Never back up. */
+    public static final List<BackroomsLevel> CHAIN = Arrays.stream(values()).filter(l -> l != HUB).toList();
+
+    private final String id;
+    private final int height;
+    private final int fogColor;
+    private final float fogFar;
+    private final float humVolume;
+    @Nullable
+    private final EchoProfile echo;
+
+    BackroomsLevel(String id, int height, int fogColor, float fogFar, float humVolume, @Nullable EchoProfile echo) {
+        this.id = id;
+        this.height = height;
+        this.fogColor = fogColor;
+        this.fogFar = fogFar;
+        this.humVolume = humVolume;
+        this.echo = echo;
+    }
+
+    public String id() { return id; }
+    /** Interior height between floor and ceiling. Always slightly too much. */
+    public int height() { return height; }
+    public int fogColor() { return fogColor; }
+    public float fogFar() { return fogFar; }
+    public float humVolume() { return humVolume; }
+    /** Null means dry. Only one level is dry. */
+    @Nullable public EchoProfile echo() { return echo; }
+    public String biomeName() { return this == LEVEL_END ? "level_end" : this == HUB ? "hub" : "level_" + id; }
+    public String displayName() { return this == HUB ? "The Hub" : "Level " + id; }
+
+    public int bandStart() { return ordinal() * BAND; }
+    public int bandCenter() { return bandStart() + BAND / 2; }
+
+    public int chainIndex() { return CHAIN.indexOf(this); }
+
+    /** Deep levels: echoes come back distorted. */
+    public boolean isDeep() { return chainIndex() >= LEVEL_6.chainIndex() && this != LEVEL_10 && this != LEVEL_11; }
+
+    public BackroomsLevel next() {
+        int i = chainIndex();
+        if (i < 0) return LEVEL_0;
+        return CHAIN.get(Math.min(i + 1, CHAIN.size() - 1));
+    }
+
+    public static BackroomsLevel at(double x) {
+        int idx = (int) Math.floorDiv((long) Math.floor(x), (long) BAND);
+        BackroomsLevel[] v = values();
+        return v[Math.max(0, Math.min(v.length - 1, idx))];
+    }
+
+    @Nullable
+    public static BackroomsLevel byId(String id) {
+        if (id.equalsIgnoreCase("end")) return LEVEL_END;
+        for (BackroomsLevel l : values()) if (l.id.equalsIgnoreCase(id) || l.name().equalsIgnoreCase(id)) return l;
+        return null;
+    }
+
+    public static boolean isBackrooms(@Nullable Level level) {
+        return level != null && level.dimension() == DIMENSION;
+    }
+}

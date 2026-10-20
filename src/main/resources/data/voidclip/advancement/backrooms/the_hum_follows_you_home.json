@@ -1,0 +1,26 @@
+{
+  "display": {
+    "icon": {
+      "id": "voidclip:fluorescent_light"
+    },
+    "title": {
+      "translate": "advancements.voidclip.the_hum_follows_you_home.title"
+    },
+    "description": {
+      "translate": "advancements.voidclip.the_hum_follows_you_home.description"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": false,
+    "hidden": true
+  },
+  "criteria": {
+    "e": {
+      "trigger": "voidclip:event",
+      "conditions": {
+        "event": "the_hum_follows_you_home"
+      }
+    }
+  },
+  "parent": "voidclip:backrooms/root"
+}

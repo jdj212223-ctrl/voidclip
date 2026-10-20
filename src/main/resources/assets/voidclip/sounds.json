@@ -1,0 +1,209 @@
+{
+  "ambient_hum": {
+    "subtitle": "subtitles.voidclip.ambient_hum",
+    "sounds": [
+      {
+        "name": "voidclip:ambient_hum",
+        "stream": true
+      }
+    ]
+  },
+  "distant_hum": {
+    "subtitle": "subtitles.voidclip.distant_hum",
+    "sounds": [
+      {
+        "name": "voidclip:distant_hum",
+        "stream": false
+      }
+    ]
+  },
+  "light_buzz": {
+    "subtitle": "subtitles.voidclip.light_buzz",
+    "sounds": [
+      {
+        "name": "voidclip:light_buzz",
+        "stream": false
+      }
+    ]
+  },
+  "noclip_glitch": {
+    "subtitle": "subtitles.voidclip.noclip_glitch",
+    "sounds": [
+      {
+        "name": "voidclip:noclip_glitch",
+        "stream": false
+      }
+    ]
+  },
+  "noclip_thud": {
+    "subtitle": "subtitles.voidclip.noclip_thud",
+    "sounds": [
+      {
+        "name": "voidclip:noclip_thud",
+        "stream": false
+      }
+    ]
+  },
+  "noclip_standup": {
+    "subtitle": "subtitles.voidclip.noclip_standup",
+    "sounds": [
+      {
+        "name": "voidclip:noclip_standup",
+        "stream": false
+      }
+    ]
+  },
+  "ui_rustle": {
+    "subtitle": "subtitles.voidclip.ui_rustle",
+    "sounds": [
+      {
+        "name": "voidclip:ui_rustle",
+        "stream": false
+      }
+    ]
+  },
+  "fizzle": {
+    "subtitle": "subtitles.voidclip.fizzle",
+    "sounds": [
+      {
+        "name": "voidclip:fizzle",
+        "stream": false
+      }
+    ]
+  },
+  "bacteria_ambient": {
+    "subtitle": "subtitles.voidclip.bacteria_ambient",
+    "sounds": [
+      {
+        "name": "voidclip:bacteria_ambient",
+        "stream": false
+      }
+    ]
+  },
+  "bacteria_grab": {
+    "subtitle": "subtitles.voidclip.bacteria_grab",
+    "sounds": [
+      {
+        "name": "voidclip:bacteria_grab",
+        "stream": false
+      }
+    ]
+  },
+  "bacteria_rip": {
+    "subtitle": "subtitles.voidclip.bacteria_rip",
+    "sounds": [
+      {
+        "name": "voidclip:bacteria_rip",
+        "stream": false
+      }
+    ]
+  },
+  "heartbeat": {
+    "subtitle": "subtitles.voidclip.heartbeat",
+    "sounds": [
+      {
+        "name": "voidclip:heartbeat",
+        "stream": false
+      }
+    ]
+  },
+  "smiler_vanish": {
+    "subtitle": "subtitles.voidclip.smiler_vanish",
+    "sounds": [
+      {
+        "name": "voidclip:smiler_vanish",
+        "stream": false
+      }
+    ]
+  },
+  "crawler_scrape": {
+    "subtitle": "subtitles.voidclip.crawler_scrape",
+    "sounds": [
+      {
+        "name": "voidclip:crawler_scrape",
+        "stream": false
+      }
+    ]
+  },
+  "hound_growl": {
+    "subtitle": "subtitles.voidclip.hound_growl",
+    "sounds": [
+      {
+        "name": "voidclip:hound_growl",
+        "stream": false
+      }
+    ]
+  },
+  "moth_flutter": {
+    "subtitle": "subtitles.voidclip.moth_flutter",
+    "sounds": [
+      {
+        "name": "voidclip:moth_flutter",
+        "stream": false
+      }
+    ]
+  },
+  "phantom_whisper": {
+    "subtitle": "subtitles.voidclip.phantom_whisper",
+    "sounds": [
+      {
+        "name": "voidclip:phantom_whisper",
+        "stream": false
+      }
+    ]
+  },
+  "clown_music": {
+    "subtitle": "subtitles.voidclip.clown_music",
+    "sounds": [
+      {
+        "name": "voidclip:clown_music",
+        "stream": true
+      }
+    ]
+  },
+  "thing_breath": {
+    "subtitle": "subtitles.voidclip.thing_breath",
+    "sounds": [
+      {
+        "name": "voidclip:thing_breath",
+        "stream": false
+      }
+    ]
+  },
+  "redacted_sting": {
+    "subtitle": "subtitles.voidclip.redacted_sting",
+    "sounds": [
+      {
+        "name": "voidclip:redacted_sting",
+        "stream": false
+      }
+    ]
+  },
+  "pipe_drip": {
+    "subtitle": "subtitles.voidclip.pipe_drip",
+    "sounds": [
+      {
+        "name": "voidclip:pipe_drip",
+        "stream": false
+      }
+    ]
+  },
+  "pipe_flow": {
+    "subtitle": "subtitles.voidclip.pipe_flow",
+    "sounds": [
+      {
+        "name": "voidclip:pipe_flow",
+        "stream": false
+      }
+    ]
+  },
+  "exit_door": {
+    "subtitle": "subtitles.voidclip.exit_door",
+    "sounds": [
+      {
+        "name": "voidclip:exit_door",
+        "stream": false
+      }
+    ]
+  }
+}
