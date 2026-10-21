@@ -28,7 +28,11 @@ public class SmilerRenderer extends EntityRenderer<Smiler> {
         pose.translate(0, entity.getBbHeight() * 0.85, 0);
         pose.mulPose(entityRenderDispatcher.cameraOrientation());
         float breathe = 1f + (float) Math.sin((entity.tickCount + partial) * 0.08) * 0.03f;
-        pose.scale(-1.1f * breathe, -0.55f * breathe, 1f);
+        // The closer you are, the wider it gets. It never gets taller.
+        var cam = entityRenderDispatcher.camera;
+        double d = cam == null ? 16 : Math.sqrt(entity.distanceToSqr(cam.getPosition()));
+        float widen = 1f + (float) Math.max(0, (8 - d) / 8) * 0.6f;
+        pose.scale(-1.1f * breathe * widen, -0.55f * breathe, 1f);
         PoseStack.Pose p = pose.last();
         Matrix4f m = p.pose();
         VertexConsumer vc = buffers.getBuffer(RenderType.eyes(FACE));

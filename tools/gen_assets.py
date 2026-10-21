@@ -630,19 +630,110 @@ def entity_textures():
         img[7, 7, :3] = (230, 230, 220)
         img[7, 10, :3] = (230, 230, 220)
 
+    # Gaunt layout (see GauntModel): head 6x8x6 at (0,0), face at u 6..12 v 6..14; neck 2x3x2 at (44,0);
+    # body 6x14x3 at (24,0), front u 27..33 v 3..17; arms 2x24x2 at (0,18) and (8,18); legs 3x16x3 at (16,20), (28,20).
+    def gaunt(color, seed, grain=4, mottle=10, ribs=0, streaks=0.0):
+        img = np.zeros((64, 64, 4), float)
+        img[..., :3] = color
+        img[..., :3] += rng(seed).normal(0, grain, (64, 64, 1))
+        img[..., :3] += (fbm(64, seed + 1, 1.8) * mottle)[..., None]
+        img[..., 3] = 255
+        # Limbs darken toward the ends, the way skin does where it touches things.
+        for u0, v0, w, h in ((0, 20, 8, 24), (8, 20, 8, 24), (16, 23, 12, 16), (28, 23, 12, 16)):
+            fade = np.linspace(0, 1, h)[:, None, None] ** 2
+            img[v0:v0 + h, u0:u0 + w, :3] -= fade * np.array(color) * 0.35
+        if ribs:
+            for v in range(5, 13, 2):
+                img[v, 27:33, :3] -= ribs
+            img[3:17, 30, :3] -= ribs * 0.6  # sternum
+        if streaks:
+            r = rng(seed + 2)
+            for _ in range(int(40 * streaks)):
+                u = int(r.integers(0, 64))
+                v0 = int(r.integers(0, 50))
+                L = int(r.integers(3, 12))
+                img[v0:v0 + L, u, :3] -= r.uniform(6, 16)
+        return img
+
+    def face(img, fn):
+        fn(img[6:14, 6:12])  # an 8-tall, 6-wide view of the face, row 0 = forehead
+        return img
+
+    def bacteria_face(f):
+        f[3, 1, :3] = (120, 120, 112)  # two pinpricks, slightly too far apart
+        f[3, 5, :3] = (120, 120, 112)
+
+    def duller_face(f):
+        f[3, 1, :3] -= 26
+        f[3, 4, :3] -= 26
+        f[6, 2:4, :3] -= 12  # a seam where a mouth might go
+
+    def faceling_face(f):
+        # Nothing. A slightly paler, perfectly smooth oval where a face should be.
+        yy, xx = np.mgrid[0:8, 0:6]
+        oval = ((xx - 2.5) / 2.6) ** 2 + ((yy - 3.8) / 3.6) ** 2 < 1
+        f[oval, :3] += 14
+
+    def phantom_face(f):
+        f[2:5, 1, :3] = (70, 80, 96)  # eyes that run
+        f[2:6, 4, :3] = (70, 80, 96)
+        f[6:8, 2:4, :3] = (110, 118, 132)
+
+    def clown_face(f):
+        f[..., :3] = (232, 228, 216)
+        f[3, 1, :3] = (10, 10, 10)
+        f[3, 4, :3] = (10, 10, 10)
+        f[2, 1, :3] = (60, 60, 120)
+        f[2, 4, :3] = (60, 60, 120)
+        f[6, 0:6, :3] = (170, 24, 28)  # the mouth is wider than the face
+        f[5, 0, :3] = (170, 24, 28)
+        f[5, 5, :3] = (170, 24, 28)
+        f[4:6, 0, :3] += (-20, -60, -60)  # rouge, smeared
+
+    def librarian_face(f):
+        f[..., :3] = (150, 146, 138)
+        f[3, 1:3, :3] = (232, 232, 222)  # slits
+        f[3, 3:5, :3] = (232, 232, 222)
+
+    def redacted_face(f):
+        f[2:5, :, :3] = (16, 16, 16)  # a bar where the eyes are. You can only just see it.
+
+    def clown_body(img):
+        r = rng(146)
+        for v in range(0, 64, 4):
+            for u in range(16, 64, 4):
+                if (u // 4 + v // 4) % 3 == 0:
+                    img[v:v + 4, u:u + 4, :3] = np.array((150, 50, 46)) + r.normal(0, 8)
+                elif (u // 4 + v // 4) % 5 == 0:
+                    img[v:v + 4, u:u + 4, :3] = np.array((60, 70, 140)) + r.normal(0, 8)
+        img[0:14, 0:24, :3] = (232, 228, 216)
+        return img
+
+    def librarian_body(img):
+        img[3:5, 27:33, :3] = (210, 206, 196)  # collar
+        img[0:14, 0:24, :3] = np.array((150, 146, 138)) + rng(147).normal(0, 3, (14, 24, 1))
+        return img
+
+    def ribs(img, delta, every):
+        for u in range(1, 16, every):
+            img[16:22, u, :3] += delta
+
+    def hound_eyes(img):
+        img[32, 9, :3] = (200, 20, 10)
+        img[32, 12, :3] = (200, 20, 10)
+
     textures = {
-        "bacteria": skin((12, 12, 12), 3, 40, bacteria_face),
-        "duller": skin((108, 108, 102), 6, 43, eyes((40, 40, 38))),
-        "faceling": skin((20, 20, 20), 2, 44),
-        "void_phantom": skin((200, 210, 222), 6, 45, phantom),
-        "clown": skin((240, 238, 230), 4, 46, clown_face),
-        "librarian": skin((42, 30, 20), 5, 47, librarian),
-        "redacted": skin((2, 2, 2), 1, 48),
+        "bacteria": face(gaunt((14, 14, 16), 40, grain=3, mottle=6, streaks=1.5), bacteria_face),
+        "duller": face(gaunt((104, 104, 98), 43, grain=3, mottle=8, ribs=10), duller_face),
+        "faceling": face(gaunt((24, 24, 24), 44, grain=2, mottle=4), faceling_face),
+        "void_phantom": face(gaunt((200, 210, 222), 45, grain=5, mottle=14, ribs=24, streaks=0.6), phantom_face),
+        "clown": face(clown_body(gaunt((200, 196, 186), 46, grain=4, mottle=10, streaks=0.8)), clown_face),
+        "librarian": face(librarian_body(gaunt((40, 30, 22), 47, grain=4, mottle=8)), librarian_face),
+        "redacted": face(gaunt((3, 3, 3), 48, grain=1, mottle=1), redacted_face),
         "apparition": skin((0, 0, 0), 0, 49),
-        # Hound head front at u 8..14, v 30..36.
-        "hound": skin((26, 22, 20), 5, 50, lambda i: (i[32, 9].__setitem__(slice(0, 3), (200, 20, 10)),
-                                                      i[32, 12].__setitem__(slice(0, 3), (200, 20, 10)))),
-        "crawler": skin((58, 47, 40), 9, 51),
+        # Hound head front at u 8..14, v 30..36. Ribs along the body's side (u 0..16, v 16..22).
+        "hound": skin((26, 22, 20), 5, 50, lambda i: (hound_eyes(i), ribs(i, -10, 2))),
+        "crawler": skin((58, 47, 40), 9, 51, lambda i: ribs(i, +14, 3)),
     }
     for name, img in textures.items():
         write_png(img, ASSETS, "textures", "entity", name + ".png")
@@ -792,7 +883,11 @@ def sounds():
         p = int(r.integers(0, n - 200))
         clicks[p:p + 40] += r.normal(0, 1, 40) * np.exp(-np.arange(40) / 8)
     static_ = band(noise(2, 14), 2000, 9000) * 0.15 * (0.5 + 0.5 * np.sin(np.linspace(0, 9, n)))
-    save("bacteria_ambient", clicks + static_, 0.7)
+    # Under the clicks, something breathing through a mouth full of water. In, hold, out.
+    tt = t(2)
+    breath = band(noise(2, 140), 180, 900) * np.clip(np.sin(2 * np.pi * 0.5 * tt), 0, 1) ** 2
+    breath *= 1 + 0.6 * (rng(141).random(n // 300 + 1) > 0.7).repeat(300)[:n]
+    save("bacteria_ambient", clicks + static_ + breath * 0.5, 0.7)
 
     tt = t(1.0)
     f = 900 - 500 * tt
@@ -830,16 +925,10 @@ def sounds():
     tt = t(0.8)
     save("moth_flutter", band(noise(0.8, 22), 150, 2500) * (0.5 + 0.5 * np.sign(np.sin(2 * np.pi * 32 * tt))) * env(len(tt), 0.05, 0.2), 0.6)
 
-    n = int(SR * 2.2)
-    wh = np.zeros(n)
-    r = rng(23)
-    for _ in range(9):
-        s = int(r.integers(0, n - 6000))
-        L = int(r.integers(2500, 6000))
-        lo = r.uniform(800, 1800)
-        seg = band(r.normal(0, 1, L), lo, lo * 2.2) * np.sin(np.linspace(0, np.pi, L)) ** 2
-        wh[s:s + L] += seg
-    save("phantom_whisper", wh, 0.5)
+    # It whispers. Not words: the shapes of words, with the voice taken out.
+    wh = formant_voice(2.4, 23, f0=140, whisper=True)
+    wh += np.roll(formant_voice(2.4, 24, f0=140, whisper=True), int(SR * 0.3)) * 0.5
+    save("phantom_whisper", wh * env(len(wh), 0.2, 0.4), 0.5)
 
     # Calliope waltz in a minor key, a little out of tune, a little too fast.
     bpm = 168

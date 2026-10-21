@@ -26,7 +26,19 @@ import net.minecraft.world.level.biome.BiomeSource;
 import net.minecraft.world.level.block.state.BlockState;
 import com.voidclip.block.HubDoorBlock;
 
+import com.voidclip.entity.SkinStealer;
+import com.voidclip.registry.ModEntities;
+import com.voidclip.voice.VoiceGarble;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.GameType;
+import net.minecraft.world.phys.Vec3;
+
 import java.util.Arrays;
+import java.util.Random;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
@@ -148,6 +160,54 @@ public class BackroomsGameTests {
         }
         for (BackroomsLevel l : BackroomsLevel.CHAIN) {
             if (!found.contains(l.ordinal())) throw new IllegalStateException("no hub door to " + l.displayName());
+        }
+        helper.succeed();
+    }
+
+    /** Every inhabitant, ticked for ten seconds next to a survival player. Anything that throws fails the run. */
+    @GameTest(template = "empty", timeoutTicks = 400)
+    public static void everyEntityTicks(GameTestHelper helper) {
+        ServerPlayer player = helper.makeMockServerPlayerInLevel();
+        player.setGameMode(GameType.SURVIVAL);
+        player.moveTo(helper.absoluteVec(new Vec3(0.5, 2, 0.5)));
+        player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.IRON_SHOVEL));
+        List<EntityType<?>> types = List.of(ModEntities.BACTERIA.get(), ModEntities.SMILER.get(), ModEntities.CRAWLER.get(),
+                ModEntities.SKIN_STEALER.get(), ModEntities.DULLER.get(), ModEntities.HOUND.get(), ModEntities.DEATHMOTH.get(),
+                ModEntities.VOID_PHANTOM.get(), ModEntities.FACELING.get(), ModEntities.THING_ON_NINE.get(),
+                ModEntities.POOL_CREATURE.get(), ModEntities.CLOWN.get(), ModEntities.LIBRARIAN.get(), ModEntities.REDACTED.get());
+        int i = 0;
+        for (EntityType<?> type : types) {
+            double a = i++ * Math.PI * 2 / types.size();
+            helper.spawn(type, new Vec3(0.5 + Math.cos(a) * 12, 2, 0.5 + Math.sin(a) * 12));
+        }
+        helper.runAfterDelay(200, () -> {
+            for (SkinStealer s : helper.getLevel().getEntitiesOfClass(SkinStealer.class, player.getBoundingBox().inflate(64))) {
+                if (!s.mimic().equals(java.util.Optional.of(player.getUUID()))) throw new IllegalStateException("Skin-Stealer chose no face");
+                if (!s.getMainHandItem().is(Items.IRON_SHOVEL)) throw new IllegalStateException("Skin-Stealer isn't holding what you hold");
+            }
+            helper.succeed();
+        });
+    }
+
+    /** The mimicry DSP, without Simple Voice Chat: slower, bounded, whole frames, never silent, never NaN. */
+    @GameTest(template = "empty")
+    public static void voiceGarbleIsSane(GameTestHelper helper) {
+        int n = 48000 * 2;
+        short[] in = new short[n];
+        for (int k = 0; k < n; k++) {
+            double t = k / 48000.0;
+            double syllables = Math.max(0, Math.sin(2 * Math.PI * 3.1 * t));
+            double voice = Math.sin(2 * Math.PI * 140 * t) + 0.5 * Math.sin(2 * Math.PI * 280 * t) + 0.3 * Math.sin(2 * Math.PI * 720 * t);
+            in[k] = (short) (voice * syllables * 9000);
+        }
+        for (BackroomsLevel level : List.of(BackroomsLevel.LEVEL_0, BackroomsLevel.LEVEL_13, BackroomsLevel.LEVEL_3999)) {
+            short[] out = VoiceGarble.garble(in, 0.93, level.echo(), new Random(7));
+            if (out.length % 960 != 0) throw new IllegalStateException("not whole 20 ms frames: " + out.length);
+            if (out.length < n) throw new IllegalStateException("should come out slower, got " + out.length + " < " + n);
+            if (out.length > n * 2) throw new IllegalStateException("far too long: " + out.length);
+            int peak = 0;
+            for (short v : out) peak = Math.max(peak, Math.abs(v));
+            if (peak < 3000) throw new IllegalStateException(level.displayName() + ": garbled voice is nearly silent, peak " + peak);
         }
         helper.succeed();
     }

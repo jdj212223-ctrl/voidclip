@@ -53,7 +53,7 @@ public class Bacteria extends BackroomsMonster {
     protected void registerGoals() {
         goalSelector.addGoal(0, new FloatGoal(this));
         goalSelector.addGoal(1, new HuntGoal());
-        goalSelector.addGoal(5, new RandomStrollGoal(this, 0.6));
+        goalSelector.addGoal(5, new RandomStrollGoal(this, 0.6, 400)); // mostly, it stands in a doorway and listens
     }
 
     /** How far away this player can be heard right now. */
