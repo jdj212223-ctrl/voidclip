@@ -158,6 +158,8 @@ public final class PostFx {
                 case LEVEL_14, LEVEL_52, LEVEL_283 -> grade(0.96f, 1.03f, 0.95f, 0.68f, 1.06f, 0.5f, 0.74f, 0.35f, 0.05f);
                 // Night: a nightlight, a parking garage, an airport after the last flight.
                 case LEVEL_18, LEVEL_21 -> grade(0.9f, 0.92f, 1.1f, 0.6f, 1.1f, 0.45f, 0.7f, 0.55f, 0.06f);
+                // Too bright, too saturated, nothing in it is the colour it should be.
+                case LEVEL_FUN -> grade(1.08f, 1.02f, 0.96f, 1.25f, 1.08f, 0.6f, 0.72f, 0.25f, 0.04f);
                 case LEVEL_13, LEVEL_19, LEVEL_20, LEVEL_64 -> grade(1.06f, 0.98f, 0.82f, 0.62f, 1.08f, 0.4f, 0.72f, 0.45f, 0.06f);
                 default -> grade(1f, 1f, 1f, 0.8f, 1.05f, 0.3f, 0.75f, 0.35f, 0.05f);
             }

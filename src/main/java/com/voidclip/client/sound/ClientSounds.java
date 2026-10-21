@@ -42,6 +42,8 @@ public final class ClientSounds {
 
     @Nullable
     private static HumSoundInstance hum;
+    @Nullable
+    private static PartyMusicInstance party;
     private static long lastStepTick = -100;
     @Nullable
     private static ResourceLocation lastStep;
@@ -139,6 +141,10 @@ public final class ClientSounds {
                 mc.getSoundManager().play(hum);
             }
             levelAmbience(mc, player, ClientState.level);
+            if (ClientState.level == BackroomsLevel.LEVEL_FUN && (party == null || !mc.getSoundManager().isActive(party))) {
+                party = new PartyMusicInstance();
+                mc.getSoundManager().play(party);
+            }
             clowns(mc, player);
         } else {
             CLOWNS_PLAYING.clear();
@@ -207,6 +213,7 @@ public final class ClientSounds {
             case LEVEL_52 -> new Amb[]{LOCKER, STEPS, DOOR, MURMUR};
             case LEVEL_64 -> new Amb[]{CART, STEPS, PA, VENT};
             case LEVEL_283 -> new Amb[]{DOOR, MURMUR, RELAY};
+            case LEVEL_FUN -> new Amb[]{DOOR, STEPS, MURMUR};
             case LEVEL_37 -> new Amb[]{DRIP, VENT};
             case LEVEL_188 -> new Amb[]{STEPS, CREAK};
             case HUB -> new Amb[]{DOOR, KNOCK};
@@ -257,5 +264,6 @@ public final class ClientSounds {
         LAST_ECHOED.clear();
         CLOWNS_PLAYING.clear();
         hum = null;
+        party = null;
     }
 }

@@ -470,6 +470,67 @@ def surface_textures(out):
     t[(rr > 4) & (rr < 7.5)] = (120, 124, 126, 255)
     out["pipe_end"] = t
 
+    # Level Fun. Everything cheerful, slightly faded, slightly wrong.
+    t = surface((52, 34, 96), 80, grain=2, mottle=6)
+    t = pile(t, 81, 6)
+    t = speckle(t, 82, 0.2, [(236, 70, 110), (250, 214, 60), (60, 200, 210), (120, 220, 90), (240, 240, 240)])
+    out["party_carpet"] = t
+
+    def party_paper(seed):
+        p = surface((240, 216, 154), seed, grain=1.5, mottle=4)
+        dots = [(2, 2, (236, 120, 150)), (10, 4, (110, 170, 230)), (6, 10, (140, 210, 120)), (13, 13, (240, 170, 70))]
+        for x, y, c in dots:
+            p[y:y + 2, x:x + 2, :3] = c
+        p[..., :3] += (fbm(16, seed + 3, 2.0) * 4)[..., None]
+        return p
+
+    out["party_wallpaper"] = party_paper(83)
+    # The way out looks like more wall. A seam, a little dirt where hands have been, a handle you only feel.
+    t = party_paper(83)
+    t[:, 0, :3] -= 12
+    t[:, 15, :3] -= 12
+    t[0, :, :3] -= 12
+    out["party_exit_door_upper"] = t
+    t = party_paper(83)
+    t[:, 0, :3] -= 12
+    t[:, 15, :3] -= 12
+    t[1:3, 12:14, :3] -= 18
+    t = stain(t, 84, 13, 3, 3, tint=(-20, -20, -24), ring=0.3)
+    out["party_exit_door_lower"] = t
+
+    for name, col in (("balloon_red", (200, 36, 46)), ("balloon_yellow", (236, 200, 40)), ("balloon_blue", (40, 90, 210))):
+        b_ = np.zeros((16, 16, 4), float)
+        b_[..., :3] = col
+        b_[..., 3] = 255
+        yy, xx = np.mgrid[0:16, 0:16]
+        b_[..., :3] *= (1.1 - 0.35 * (np.sqrt((xx - 5) ** 2 + (yy - 5) ** 2) / 12))[..., None]
+        b_[4:6, 4:6, :3] = np.minimum(255, np.array(col) + 90)  # the shine
+        b_[13:16, 7:9, :3] = (230, 230, 230)  # string
+        out[name] = b_
+
+    t = np.zeros((16, 16, 4), float)
+    t[0, :, :3] = (235, 235, 235)
+    t[0, :, 3] = 255
+    cols = [(236, 70, 110), (250, 214, 60), (60, 200, 210), (120, 220, 90)]
+    for i in range(4):
+        for y in range(1, 7):
+            w = 4 - (y * 4) // 7
+            x0 = i * 4 + 2 - w // 2
+            t[y, x0:x0 + max(1, w), :3] = cols[i]
+            t[y, x0:x0 + max(1, w), 3] = 255
+    out["streamer"] = t
+
+    t = np.zeros((16, 16, 4), float)
+    yy, xx = np.mgrid[0:16, 0:16]
+    disc = (xx - 7.5) ** 2 + (yy - 7.5) ** 2 < 4.6 ** 2
+    t[disc] = (246, 214, 50, 255)
+    t[5:8, 6, :3] = (20, 20, 20)
+    t[5:8, 9, :3] = (20, 20, 20)
+    for x in range(5, 11):
+        y = 9 + int(round(1.6 * np.sin((x - 4.5) / 6 * np.pi)))
+        t[y, x, :3] = (20, 20, 20)
+    out["smiley_decal"] = t
+
 
 def block_textures():
     out = {}
@@ -698,6 +759,14 @@ def entity_textures():
     def redacted_face(f):
         f[2:5, :, :3] = (16, 16, 16)  # a bar where the eyes are. You can only just see it.
 
+    def partygoer_face(f):
+        f[..., :3] = (244, 214, 56)
+        f[2:4, 1, :3] = (16, 16, 16)  # =
+        f[2:4, 4, :3] = (16, 16, 16)
+        f[5, 0, :3] = (16, 16, 16)  # ) , the whole width of the face
+        f[6, 1:5, :3] = (16, 16, 16)
+        f[5, 5, :3] = (16, 16, 16)
+
     def clown_body(img):
         r = rng(146)
         for v in range(0, 64, 4):
@@ -731,6 +800,7 @@ def entity_textures():
         "librarian": face(librarian_body(gaunt((40, 30, 22), 47, grain=4, mottle=8)), librarian_face),
         "redacted": face(gaunt((3, 3, 3), 48, grain=1, mottle=1), redacted_face),
         "apparition": skin((0, 0, 0), 0, 49),
+        "partygoer": face(gaunt((236, 204, 50), 148, grain=3, mottle=8), partygoer_face),
         # Hound head front at u 8..14, v 30..36. Ribs along the body's side (u 0..16, v 16..22).
         "hound": skin((26, 22, 20), 5, 50, lambda i: (hound_eyes(i), ribs(i, -10, 2))),
         "crawler": skin((58, 47, 40), 9, 51, lambda i: ribs(i, +14, 3)),
@@ -1035,6 +1105,59 @@ def formant_voice(sec, seed, f0=118, syllables=None, whisper=False):
     return out
 
 
+def party_music():
+    bpm = 124
+    beat = 60 / bpm
+    beats = 32  # eight bars, so it loops on the bar
+    n = int(SR * beats * beat)
+    tt = np.arange(n) / SR
+    total = n / SR
+    # The whole tape wobbles: three slow cycles per loop, so the loop is seamless.
+    wob = 1 + 0.011 * np.sin(2 * np.pi * 3 / total * tt)
+    music = np.zeros(n)
+
+    def note(midi, start, dur, amp, shape, detune=0.0):
+        s0 = int(SR * start)
+        L = min(int(SR * dur), n - s0)
+        if L <= 0:
+            return
+        f0 = 440 * 2 ** ((midi - 69 + detune) / 12)
+        ph = 2 * np.pi * np.cumsum(f0 * wob[s0:s0 + L]) / SR
+        if shape == "square":
+            w = np.sign(np.sin(ph)) * 0.5
+        elif shape == "saw":
+            w = 2 * ((ph / (2 * np.pi)) % 1) - 1
+        else:
+            w = np.sin(ph) + 0.25 * np.sin(2 * ph)
+        music[s0:s0 + L] += w * env(L, 0.005, min(0.08, dur / 2)) * amp
+
+    prog = [(60, 64, 67), (55, 59, 62), (57, 60, 64), (53, 57, 60)]  # C G Am F
+    melody = [72, 74, 76, 79, 76, 74, 72, 0, 71, 72, 74, 71, 67, 0, 67, 69,
+              72, 72, 76, 76, 77, 76, 74, 72, 69, 72, 74, 72, 0, 72, 71, 72]
+    for b_ in range(beats):
+        t0 = b_ * beat
+        chord = prog[(b_ // 8) % 4]
+        # kick, every beat
+        L = int(SR * 0.25)
+        kt = np.arange(L) / SR
+        k = np.sin(2 * np.pi * np.cumsum(50 + 90 * np.exp(-kt * 30)) / SR) * np.exp(-kt * 14)
+        s0 = int(SR * t0)
+        music[s0:s0 + L] += k[: n - s0] * 0.9
+        if b_ % 2 == 1:  # clap on two and four
+            Lc = int(SR * 0.12)
+            music[s0:s0 + Lc] += band(rng(200 + b_).normal(0, 1, Lc), 900, 5000) * np.exp(-np.arange(Lc) / SR * 30) * 0.4
+        for half in (0, 0.5):
+            note(chord[0] - 24, t0 + half * beat, beat * 0.45, 0.45, "saw")  # bass, eighths
+        for m in chord:
+            note(m, t0 + beat * 0.5, beat * 0.3, 0.12, "square", detune=0.22)  # off-beat stabs, sharp
+        if melody[b_]:
+            note(melody[b_], t0, beat * 0.85, 0.22, "sine", detune=-0.3)  # the tune, flat
+    # Through a wall: the top end is gone, the room around it remains.
+    muffled = lowpass(lowpass(music, 900), 1400)
+    out = muffled + room(muffled, 201, 0.6) * 0.3
+    sf.write(path(ASSETS, "sounds", "party_music.ogg"), norm(out, 0.7).astype(np.float32), SR, format="OGG", subtype="VORBIS")
+
+
 def sounds_2():
     # The Skin-Stealer stops pretending: a wet crack, then an inhale that goes on too long.
     tt = t(1.4)
@@ -1126,6 +1249,14 @@ def sounds_2():
     cart = band(noise(3.4, 131), 300, 3500) * (0.3 + wobble) * np.sin(np.linspace(0, np.pi, len(tt))) ** 1.5
     save("amb_cart", lowpass(room(cart, 132, 1.2, 10, 0.2), 1800), 0.5)
 
+    # Level Fun: a party in the next room. Upbeat, four to the floor, a little out of tune, through a wall.
+    party_music()
+
+    # A Partygoer laughs. Too high. The same laugh every time.
+    gig = formant_voice(1.0, 150, f0=330, syllables=5)
+    gig *= 0.6 + 0.4 * np.sign(np.sin(2 * np.pi * 7 * t(1.0)))
+    save("partygoer_giggle", room(gig, 151, 0.4) * env(len(gig), 0.02, 0.2), 0.6)
+
     # A television on behind a door. Between channels.
     tt = t(2.6)
     tv = band(noise(2.6, 133), 400, 5000) * (0.8 + 0.2 * np.sin(2 * np.pi * 15.7 * tt)) + np.sin(2 * np.pi * 15734 / 4 * tt) * 0.02
@@ -1137,10 +1268,11 @@ SOUND_NAMES = ["ambient_hum", "distant_hum", "light_buzz", "noclip_glitch", "noc
                "smiler_vanish", "crawler_scrape", "hound_growl", "moth_flutter", "phantom_whisper", "clown_music",
                "thing_breath", "redacted_sting", "pipe_drip", "pipe_flow", "exit_door",
                "skin_stealer_reveal", "librarian_shush", "amb_vent", "amb_door_far", "amb_knock", "amb_footsteps_far",
-               "amb_murmur", "amb_relay", "amb_pa", "amb_creak", "amb_locker", "amb_cart", "amb_tv"]
+               "amb_murmur", "amb_relay", "amb_pa", "amb_creak", "amb_locker", "amb_cart", "amb_tv",
+               "party_music", "partygoer_giggle"]
 # Several files behind one sound event: Minecraft picks one each time.
 VARIANTS = {"amb_murmur": ["amb_murmur", "amb_murmur_2"]}
-STREAMED = {"ambient_hum", "clown_music"}
+STREAMED = {"ambient_hum", "clown_music", "party_music"}
 SUBTITLES = {
     "ambient_hum": "Fluorescent hum", "distant_hum": "Something hums, far away", "light_buzz": "Light buzzes",
     "noclip_glitch": "Reality slips", "noclip_thud": "Heavy thud", "noclip_standup": "Getting up",
@@ -1154,6 +1286,7 @@ SUBTITLES = {
     "amb_door_far": "A door closes somewhere", "amb_knock": "Knocking", "amb_footsteps_far": "Footsteps, far off",
     "amb_murmur": "Someone talking, far away", "amb_relay": "Something clicks in the walls", "amb_pa": "An announcement",
     "amb_creak": "Wood creaks", "amb_locker": "A locker slams", "amb_cart": "A cart rattles", "amb_tv": "Static behind a door",
+    "party_music": "A party, next door", "partygoer_giggle": "Someone giggles =)",
 }
 
 
@@ -1164,15 +1297,18 @@ SIMPLE = ["yellow_wallpaper", "wet_carpet", "ceiling_tile", "backrooms_concrete"
           "office_wall", "carnival_stripe",
           "stained_ceiling_tile", "ceiling_vent", "stained_wallpaper", "rotten_carpet", "apartment_wallpaper",
           "apartment_carpet", "linoleum", "hospital_wall", "nursery_wallpaper", "playroom_carpet", "cardboard_box",
-          "parking_line", "terminal_carpet", "mall_tile", "waiting_room_wall",
+          "parking_line", "terminal_carpet", "mall_tile", "waiting_room_wall", "party_carpet", "party_wallpaper",
           "substrate"]  # substrate last: it has no loot table
 LIGHTS = ["fluorescent_light", "emergency_light"]
 FACING = ["dead_computer", "console", "locker", "chalkboard"]
 # Thin plates on a wall: (name, [x0, y0, x1, y1] of the plate as seen from the front)
-FIXTURES = [("outlet", [5, 3, 11, 13]), ("wall_vent", [2, 2, 14, 14]), ("exit_sign", [1, 5, 15, 11])]
-DOORS = ["hotel_door", "exit_door", "hub_door"]
+FIXTURES = [("outlet", [5, 3, 11, 13]), ("wall_vent", [2, 2, 14, 14]), ("exit_sign", [1, 5, 15, 11]),
+            ("smiley_decal", [3, 3, 13, 13])]
+CUTOUT = {"smiley_decal"}
+DOORS = ["hotel_door", "exit_door", "hub_door", "party_exit_door"]
+BALLOONS = ["balloon_red", "balloon_yellow", "balloon_blue"]
 EGGS = ["bacteria", "smiler", "crawler", "skin_stealer", "duller", "hound", "deathmoth", "void_phantom", "faceling",
-        "thing_on_nine", "pool_creature", "clown", "librarian", "redacted"]
+        "thing_on_nine", "pool_creature", "clown", "librarian", "redacted", "partygoer"]
 ROT = {"north": 0, "east": 90, "south": 180, "west": 270}
 
 LEVELS = [  # (biome, fog colour) in BackroomsLevel order
@@ -1184,7 +1320,7 @@ LEVELS = [  # (biome, fog colour) in BackroomsLevel order
     # 2.0, appended (they live on negative X)
     ("level_0_2", 0x5E5228), ("level_13", 0x5C5440), ("level_14", 0x9AA89A), ("level_18", 0x2A2638),
     ("level_19", 0x231A12), ("level_20", 0x2E2516), ("level_21", 0x0C1018), ("level_52", 0x8C8670),
-    ("level_64", 0x5E564A), ("level_283", 0x77735F),
+    ("level_64", 0x5E564A), ("level_283", 0x77735F), ("level_fun", 0xF2D6E4),
 ]
 
 
@@ -1233,6 +1369,7 @@ def models():
         uv = [16 - x1, 16 - y1, 16 - x0, 16 - y0]
         side = {"texture": "#plate", "uv": [x0, y0, x0 + 1, y1]}
         write_json({"parent": "minecraft:block/block", "textures": {"plate": b(n), "particle": b(n)},
+                    **({"render_type": "minecraft:cutout"} if n in CUTOUT else {}),
                     "elements": [{"from": [x0, y0, 15], "to": [x1, y1, 16],
                                   "faces": {"north": {"texture": "#plate", "uv": uv},
                                             "south": {"texture": "#plate", "uv": uv, "cullface": "south"},
@@ -1242,6 +1379,22 @@ def models():
                    bm, n + ".json")
         write_json({"variants": {f"facing={f}": {"model": b(n), "y": r} if r else {"model": b(n)} for f, r in ROT.items()}}, bs, n + ".json")
         write_json({"parent": "minecraft:item/generated", "textures": {"layer0": b(n)}}, im, n + ".json")
+    for n in BALLOONS:
+        write_json({"variants": {"": {"model": b(n)}}}, bs, n + ".json")
+        write_json({"parent": "minecraft:block/block", "textures": {"b": b(n), "particle": b(n)}, "elements": [
+            {"from": [4.5, 5, 4.5], "to": [11.5, 14, 11.5], "faces": {f: {"texture": "#b", "uv": [3, 2, 10, 11]} for f in
+                                                                      ("north", "south", "east", "west", "up", "down")}},
+            {"from": [7.5, 0, 8], "to": [8.5, 5, 8], "faces": {"north": {"texture": "#b", "uv": [7, 11, 8, 16]},
+                                                                "south": {"texture": "#b", "uv": [7, 11, 8, 16]}}}]}, bm, n + ".json")
+        write_json({"parent": "minecraft:item/generated", "textures": {"layer0": b(n)}}, im, n + ".json")
+    # Bunting: one double-sided plane across the middle of the block, hanging from the top.
+    write_json({"parent": "minecraft:block/block", "render_type": "minecraft:cutout",
+                "textures": {"s": b("streamer"), "particle": b("streamer")}, "elements": [
+                    {"from": [0, 9, 8], "to": [16, 16, 8], "faces": {"north": {"texture": "#s", "uv": [0, 0, 16, 7]},
+                                                                    "south": {"texture": "#s", "uv": [0, 0, 16, 7]}}}]},
+               bm, "streamer.json")
+    write_json({"variants": {f"facing={f}": {"model": b("streamer"), "y": r} if r else {"model": b("streamer")} for f, r in ROT.items()}}, bs, "streamer.json")
+    write_json({"parent": "minecraft:item/generated", "textures": {"layer0": b("streamer")}}, im, "streamer.json")
     write_json({"variants": {"": {"model": b("bacteria_growth")}}}, bs, "bacteria_growth.json")
     write_json({"parent": "minecraft:block/carpet", "render_type": "minecraft:cutout",
                 "textures": {"wool": b("bacteria_growth"), "particle": b("bacteria_growth")}}, bm, "bacteria_growth.json")
@@ -1250,7 +1403,7 @@ def models():
         write_json({"parent": "minecraft:item/template_spawn_egg"}, im, e + "_spawn_egg.json")
 
     loot = os.path.join(DATA, "loot_table", "blocks")
-    for n in SIMPLE[:-1] + LIGHTS + FACING + [f for f, _ in FIXTURES] + ["pipe"]:
+    for n in SIMPLE[:-1] + LIGHTS + FACING + [f for f, _ in FIXTURES] + BALLOONS + ["pipe", "streamer"]:
         write_json({"type": "minecraft:block", "pools": [{"rolls": 1, "bonus_rolls": 0,
                     "entries": [{"type": "minecraft:item", "name": f"{NS}:{n}"}],
                     "conditions": [{"condition": "minecraft:survives_explosion"}]}]}, loot, n + ".json")
@@ -1283,13 +1436,16 @@ def lang():
         "playroom_carpet": "Playroom Carpet", "cardboard_box": "Cardboard Box", "parking_line": "Parking Line",
         "terminal_carpet": "Terminal Carpet", "mall_tile": "Mall Tile", "waiting_room_wall": "Waiting Room Wall",
         "locker": "Locker", "chalkboard": "Chalkboard", "outlet": "Outlet", "wall_vent": "Wall Vent", "exit_sign": "Exit Sign",
+        "party_carpet": "Party Carpet", "party_wallpaper": "Party Wallpaper", "balloon_red": "Red Balloon",
+        "balloon_yellow": "Yellow Balloon", "balloon_blue": "Blue Balloon", "streamer": "Streamer",
+        "smiley_decal": "Smiley =)", "party_exit_door": "Party Wallpaper",
     }
     for k, v in names.items():
         L[f"block.{NS}.{k}"] = v
     ent = {"bacteria": "Bacteria", "smiler": "Smiler", "crawler": "Crawler", "skin_stealer": "Skin-Stealer",
            "duller": "Duller", "hound": "Hound", "deathmoth": "Deathmoth", "void_phantom": "Phantom",
            "faceling": "Faceling", "thing_on_nine": "The Thing on Level 9", "pool_creature": "Something in the Water",
-           "clown": "Clown", "librarian": "Librarian", "redacted": "[REDACTED]", "apparition": "..."}
+           "clown": "Clown", "librarian": "Librarian", "redacted": "[REDACTED]", "apparition": "...", "partygoer": "Partygoer"}
     for k, v in ent.items():
         L[f"entity.{NS}.{k}"] = v
         if k != "apparition":

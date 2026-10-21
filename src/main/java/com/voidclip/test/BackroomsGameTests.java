@@ -27,6 +27,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import com.voidclip.block.HubDoorBlock;
 
 import com.voidclip.entity.SkinStealer;
+import com.voidclip.registry.ModBlocks;
 import com.voidclip.registry.ModEntities;
 import com.voidclip.voice.VoiceGarble;
 import net.minecraft.server.level.ServerPlayer;
@@ -131,11 +132,14 @@ public class BackroomsGameTests {
         }
         List<BackroomsLevel> chain = BackroomsLevel.CHAIN;
         if (chain.get(chain.size() - 1) != BackroomsLevel.LEVEL_END) throw new IllegalStateException("Level ! must be last");
-        if (chain.contains(BackroomsLevel.HUB) || new HashSet<>(chain).size() != chain.size()
-                || chain.size() != BackroomsLevel.values().length - 1) {
-            throw new IllegalStateException("chain must hold every level but the hub, once: " + chain);
+        if (chain.contains(BackroomsLevel.HUB) || chain.contains(BackroomsLevel.LEVEL_FUN) || new HashSet<>(chain).size() != chain.size()
+                || chain.size() != BackroomsLevel.values().length - 2) {
+            throw new IllegalStateException("chain must hold every level but the hub and Level Fun, once: " + chain);
         }
-        if (chain.size() > 38) throw new IllegalStateException("the hub only has 38 door slots");
+        if (BackroomsLevel.HUB_DOORS.size() > 38) throw new IllegalStateException("the hub only has 38 door slots");
+        // Level Fun is off to the side: you fall into it, and out of it further down.
+        if (!chain.contains(BackroomsLevel.LEVEL_FUN.next())) throw new IllegalStateException("Level Fun leads nowhere");
+        if (BackroomsLevel.byId("fun") != BackroomsLevel.LEVEL_FUN) throw new IllegalStateException("Level Fun can't be named");
         for (BackroomsLevel l : chain) {
             if (l != BackroomsLevel.LEVEL_END && l.next() == l) throw new IllegalStateException(l.displayName() + " leads nowhere");
             if (BackroomsLevel.byId(l.id()) != l) throw new IllegalStateException(l.displayName() + " can't be named");
@@ -158,9 +162,33 @@ public class BackroomsGameTests {
                 }
             }
         }
-        for (BackroomsLevel l : BackroomsLevel.CHAIN) {
+        for (BackroomsLevel l : BackroomsLevel.HUB_DOORS) {
             if (!found.contains(l.ordinal())) throw new IllegalStateException("no hub door to " + l.displayName());
         }
+        helper.succeed();
+    }
+
+    /** Getting out of Level Fun is hard, not impossible: the papered-over door exists, and nothing else does. */
+    @GameTest(template = "empty", timeoutTicks = 600)
+    public static void levelFunHasOnlyAHiddenWayOut(GameTestHelper helper) {
+        Registry<Biome> biomes = helper.getLevel().getServer().registryAccess().registryOrThrow(Registries.BIOME);
+        int cx0 = BackroomsLevel.LEVEL_FUN.bandCenter() >> 4;
+        int hidden = 0;
+        for (int cx = cx0; cx < cx0 + 16; cx++) {
+            for (int cz = 0; cz < 16; cz++) {
+                ProtoChunk chunk = new ProtoChunk(new ChunkPos(cx, cz), UpgradeData.EMPTY, HEIGHT, biomes, null);
+                LevelGenerators.generate(chunk, 1234567L);
+                for (int x = 0; x < 16; x++) for (int z = 0; z < 16; z++) {
+                    BlockState st = chunk.getBlockState(new BlockPos((cx << 4) + x, LevelGenerators.FLOOR + 1, (cz << 4) + z));
+                    if (st.is(ModBlocks.PARTY_EXIT_DOOR.get())) hidden++;
+                    if (st.is(ModBlocks.EXIT_DOOR.get()) || st.is(ModBlocks.HUB_DOOR.get())) {
+                        throw new IllegalStateException("Level Fun has an ordinary door at " + ((cx << 4) + x) + "," + ((cz << 4) + z));
+                    }
+                }
+            }
+        }
+        if (hidden == 0) throw new IllegalStateException("no hidden exit in 256x256 blocks of Level Fun");
+        VoidClip.LOGGER.info("[gametest] Level Fun: {} hidden exits in 256x256", hidden);
         helper.succeed();
     }
 
@@ -174,17 +202,22 @@ public class BackroomsGameTests {
         List<EntityType<?>> types = List.of(ModEntities.BACTERIA.get(), ModEntities.SMILER.get(), ModEntities.CRAWLER.get(),
                 ModEntities.SKIN_STEALER.get(), ModEntities.DULLER.get(), ModEntities.HOUND.get(), ModEntities.DEATHMOTH.get(),
                 ModEntities.VOID_PHANTOM.get(), ModEntities.FACELING.get(), ModEntities.THING_ON_NINE.get(),
-                ModEntities.POOL_CREATURE.get(), ModEntities.CLOWN.get(), ModEntities.LIBRARIAN.get(), ModEntities.REDACTED.get());
+                ModEntities.POOL_CREATURE.get(), ModEntities.CLOWN.get(), ModEntities.LIBRARIAN.get(), ModEntities.REDACTED.get(),
+                ModEntities.PARTYGOER.get());
+        // Test positions are arbitrary; make sure everything spawned here actually ticks.
+        ChunkPos centre = new ChunkPos(player.blockPosition());
+        for (int dx = -1; dx <= 1; dx++) for (int dz = -1; dz <= 1; dz++) helper.getLevel().setChunkForced(centre.x + dx, centre.z + dz, true);
         int i = 0;
         for (EntityType<?> type : types) {
             double a = i++ * Math.PI * 2 / types.size();
-            helper.spawn(type, new Vec3(0.5 + Math.cos(a) * 12, 2, 0.5 + Math.sin(a) * 12));
+            helper.spawn(type, new Vec3(0.5 + Math.cos(a) * 10, 2, 0.5 + Math.sin(a) * 10));
         }
         helper.runAfterDelay(200, () -> {
             for (SkinStealer s : helper.getLevel().getEntitiesOfClass(SkinStealer.class, player.getBoundingBox().inflate(64))) {
-                if (!s.mimic().equals(java.util.Optional.of(player.getUUID()))) throw new IllegalStateException("Skin-Stealer chose no face");
+                if (!s.mimic().equals(java.util.Optional.of(player.getUUID()))) throw new IllegalStateException("Skin-Stealer chose " + s.mimic() + ", not " + player.getUUID() + "; players here: " + helper.getLevel().players().size() + ", alive=" + player.isAlive());
                 if (!s.getMainHandItem().is(Items.IRON_SHOVEL)) throw new IllegalStateException("Skin-Stealer isn't holding what you hold");
             }
+            for (int dx = -1; dx <= 1; dx++) for (int dz = -1; dz <= 1; dz++) helper.getLevel().setChunkForced(centre.x + dx, centre.z + dz, false);
             helper.succeed();
         });
     }

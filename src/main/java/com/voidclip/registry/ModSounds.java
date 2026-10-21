@@ -50,6 +50,8 @@ public final class ModSounds {
     public static final DeferredHolder<SoundEvent, SoundEvent> AMB_LOCKER = reg("amb_locker");
     public static final DeferredHolder<SoundEvent, SoundEvent> AMB_CART = reg("amb_cart");
     public static final DeferredHolder<SoundEvent, SoundEvent> AMB_TV = reg("amb_tv");
+    public static final DeferredHolder<SoundEvent, SoundEvent> PARTY_MUSIC = reg("party_music");
+    public static final DeferredHolder<SoundEvent, SoundEvent> PARTYGOER_GIGGLE = reg("partygoer_giggle");
 
     private ModSounds() {}
 }

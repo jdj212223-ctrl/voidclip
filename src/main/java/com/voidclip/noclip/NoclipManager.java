@@ -1,5 +1,6 @@
 package com.voidclip.noclip;
 
+import com.voidclip.VoidConfig;
 import com.voidclip.data.TraumaManager;
 import com.voidclip.level.BackroomsLevel;
 import com.voidclip.network.NoclipPayload;
@@ -49,6 +50,10 @@ public final class NoclipManager {
         if (here == BackroomsLevel.HUB) {
             int deepest = TraumaManager.get(player).depth;
             return BackroomsLevel.CHAIN.get(Math.max(0, Math.min(deepest + 1, BackroomsLevel.CHAIN.size() - 1)));
+        }
+        // Very rarely, out of Level 0, you land somewhere with balloons.
+        if (here == BackroomsLevel.LEVEL_0 && player.getRandom().nextDouble() < VoidConfig.COMMON.levelFunChance.get()) {
+            return BackroomsLevel.LEVEL_FUN;
         }
         return here.next();
     }

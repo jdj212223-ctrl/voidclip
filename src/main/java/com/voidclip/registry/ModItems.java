@@ -32,6 +32,7 @@ public final class ModItems {
         egg("clown", ModEntities.CLOWN::get, 0xF0F0F0, 0xC81E1E);
         egg("librarian", ModEntities.LIBRARIAN::get, 0x2A1E14, 0x8A7A5A);
         egg("redacted", ModEntities.REDACTED::get, 0x000000, 0x111111);
+        egg("partygoer", ModEntities.PARTYGOER::get, 0xECCE34, 0x111111);
     }
 
     private static void egg(String name, Supplier<? extends EntityType<? extends Mob>> type, int bg, int fg) {

@@ -81,6 +81,7 @@ public final class LevelGenerators {
             case LEVEL_52 -> school(g, wx, wz);
             case LEVEL_64 -> mall(g, wx, wz);
             case LEVEL_283 -> waitingRooms(g, wx, wz);
+            case LEVEL_FUN -> party(g, wx, wz);
         }
     }
 
@@ -375,8 +376,8 @@ public final class LevelGenerators {
             // Nineteen doors on the north wall, the rest facing them from the south. None of them are labelled.
             if ((oz == 0 || oz == 39) && ox >= 2 && ox <= 38 && (ox - 2) % 2 == 0) {
                 int i = (ox - 2) / 2 + (oz == 39 ? 19 : 0);
-                if (i < BackroomsLevel.CHAIN.size()) {
-                    BlockState door = P.HUB_DOOR.setValue(HubDoorBlock.LEVEL, BackroomsLevel.CHAIN.get(i).ordinal());
+                if (i < BackroomsLevel.HUB_DOORS.size()) {
+                    BlockState door = P.HUB_DOOR.setValue(HubDoorBlock.LEVEL, BackroomsLevel.HUB_DOORS.get(i).ordinal());
                     g.door(wx, wz, door, oz == 0 ? Direction.SOUTH : Direction.NORTH);
                 }
             }
@@ -730,6 +731,36 @@ public final class LevelGenerators {
         if ((ox == 3 || ox == 10) && oz == 9) g.set(wx, FLOOR + h + 1, wz, g.light(P.LIGHT, false));
     }
 
+    // ---------------------------------------------------------------- level fun
+
+    private static void party(G g, int wx, int wz) {
+        Style s = S.FUN;
+        Cell c = g.maze(s, wx, wz);
+        int m = s.cell / 2, h = s.h;
+        if (c.wall) {
+            // The only way out: a door in the wallpaper, in the wallpaper. You find it with your hand, not your eyes.
+            if (c.ox == 0 && c.oz == 3 && c.westWall && g.r(c.cx, c.cz, 7001) < 1 / 120.0) g.door(wx, wz, P.PARTY_EXIT, Direction.EAST);
+            return;
+        }
+        double kind = g.r(c.cx, c.cz, 7002);
+        if (kind < 0.5 && c.oz == m && (c.ox == m - 1 || c.ox == m)) {
+            // Someone's cake. The candle was never lit.
+            g.set(wx, FLOOR + 1, wz, Blocks.WHITE_CONCRETE.defaultBlockState());
+            if (c.ox == m) g.set(wx, FLOOR + 2, wz, Blocks.CANDLE_CAKE.defaultBlockState());
+            return;
+        }
+        boolean corner = (c.ox == 1 || c.ox == s.cell - 1) && (c.oz == 1 || c.oz == s.cell - 1);
+        if (corner && kind > 0.2) {
+            double v = g.r(wx, wz, 7003);
+            g.set(wx, FLOOR + h, wz, v < 0.33 ? P.BALLOON_RED : v < 0.66 ? P.BALLOON_YELLOW : P.BALLOON_BLUE);
+        } else if (c.oz == m && kind >= 0.5 && c.ox >= 1) {
+            g.set(wx, FLOOR + h, wz, P.STREAMER.setValue(HorizontalDirectionalBlock.FACING, Direction.NORTH));
+        }
+        if (c.ox == 1 && c.oz != 0 && c.westWall && !(g.westDoor(s, c.cx, c.cz) && g.gap(s, c.oz)) && g.r(wx, wz, 7004) < 0.12) {
+            g.set(wx, FLOOR + 2, wz, P.SMILEY.setValue(HorizontalDirectionalBlock.FACING, Direction.EAST)); // =)
+        }
+    }
+
     // ================================================================ machinery
 
     /** Lazily resolved block states. Only touched after registries are frozen. */
@@ -777,6 +808,14 @@ public final class LevelGenerators {
         static final BlockState OUTLET = ModBlocks.OUTLET.get().defaultBlockState();
         static final BlockState WALL_VENT = ModBlocks.WALL_VENT.get().defaultBlockState();
         static final BlockState EXIT_SIGN = ModBlocks.EXIT_SIGN.get().defaultBlockState();
+        static final BlockState PARTY_CARPET = ModBlocks.PARTY_CARPET.get().defaultBlockState();
+        static final BlockState PARTY_WALLPAPER = ModBlocks.PARTY_WALLPAPER.get().defaultBlockState();
+        static final BlockState BALLOON_RED = ModBlocks.BALLOON_RED.get().defaultBlockState();
+        static final BlockState BALLOON_YELLOW = ModBlocks.BALLOON_YELLOW.get().defaultBlockState();
+        static final BlockState BALLOON_BLUE = ModBlocks.BALLOON_BLUE.get().defaultBlockState();
+        static final BlockState STREAMER = ModBlocks.STREAMER.get().defaultBlockState();
+        static final BlockState SMILEY = ModBlocks.SMILEY_DECAL.get().defaultBlockState();
+        static final BlockState PARTY_EXIT = ModBlocks.PARTY_EXIT_DOOR.get().defaultBlockState();
         static final BlockState WATER = Blocks.WATER.defaultBlockState();
         static final BlockState BLACK = Blocks.BLACK_CONCRETE.defaultBlockState();
     }
@@ -817,6 +856,10 @@ public final class LevelGenerators {
                 .blocks(P.CERAMIC, P.CERAMIC, P.CERAMIC, P.CONCRETE).lights(P.LIGHT, 0.95, 16, 0).specials(1 / 120.0, 1 / 100.0);
         static final Style L999 = new Style(99900, 12, BackroomsLevel.LEVEL_999.height()).walls(0.5, 0.6)
                 .blocks(P.INDUSTRIAL, P.DARK_CONCRETE, P.DARK_CONCRETE, P.DARK_CONCRETE).lights(P.LIGHT, 0.05, 6, 0.6).specials(1 / 1500.0, 1 / 1200.0);
+        // Bright, every light working, no exits in the usual places.
+        static final Style FUN = new Style(7000, 9, BackroomsLevel.LEVEL_FUN.height()).walls(0.4, 0.7)
+                .blocks(P.PARTY_CARPET, P.PARTY_WALLPAPER, P.CEILING, P.CONCRETE).lights(P.LIGHT, 0.97, 4, 0)
+                .specials(0, 0).fixtures(0.012, 0);
         static final Style L3999 = new Style(39990, 8, BackroomsLevel.LEVEL_3999.height()).walls(0.48, 0.45)
                 .blocks(P.WET_CARPET, P.WALLPAPER, P.CEILING, P.CONCRETE).lights(P.LIGHT, 0.8, 4, 0).specials(1 / 1400.0, 0)
                 .fixtures(0.02, 0.012);

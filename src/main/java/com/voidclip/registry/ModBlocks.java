@@ -69,6 +69,17 @@ public final class ModBlocks {
     public static final DeferredBlock<Block> MALL_TILE = simple("mall_tile", props(MapColor.SAND, SoundType.CALCITE));
     public static final DeferredBlock<Block> WAITING_ROOM_WALL = simple("waiting_room_wall", props(MapColor.SAND, SoundType.STONE));
 
+    // Level Fun
+    public static final DeferredBlock<Block> PARTY_CARPET = simple("party_carpet", props(MapColor.COLOR_PURPLE, SoundType.WOOL));
+    public static final DeferredBlock<Block> PARTY_WALLPAPER = simple("party_wallpaper", props(MapColor.COLOR_YELLOW, SoundType.WOOL));
+    public static final DeferredBlock<Block> BALLOON_RED = balloon("balloon_red", MapColor.COLOR_RED);
+    public static final DeferredBlock<Block> BALLOON_YELLOW = balloon("balloon_yellow", MapColor.COLOR_YELLOW);
+    public static final DeferredBlock<Block> BALLOON_BLUE = balloon("balloon_blue", MapColor.COLOR_BLUE);
+
+    private static DeferredBlock<Block> balloon(String name, MapColor color) {
+        return simple(name, BlockBehaviour.Properties.of().mapColor(color).instabreak().sound(SoundType.WOOL).noCollission().noOcclusion());
+    }
+
     public static final DeferredBlock<RotatedPillarBlock> PIPE = withItem(BLOCKS.registerBlock("pipe", RotatedPillarBlock::new,
             props(MapColor.METAL, SoundType.COPPER)));
 
@@ -100,6 +111,11 @@ public final class ModBlocks {
     public static final DeferredBlock<WallFixtureBlock> EXIT_SIGN = withItem(BLOCKS.registerBlock("exit_sign",
             WallFixtureBlock::new, fixtureProps(MapColor.COLOR_GREEN).lightLevel(s -> 7)));
 
+    public static final DeferredBlock<WallFixtureBlock> STREAMER = withItem(BLOCKS.registerBlock("streamer",
+            WallFixtureBlock::new, fixtureProps(MapColor.COLOR_PINK).sound(SoundType.WOOL)));
+    public static final DeferredBlock<WallFixtureBlock> SMILEY_DECAL = withItem(BLOCKS.registerBlock("smiley_decal",
+            WallFixtureBlock::new, fixtureProps(MapColor.COLOR_YELLOW).sound(SoundType.WOOL)));
+
     private static BlockBehaviour.Properties doorProps(MapColor color) {
         return BlockBehaviour.Properties.of().mapColor(color).strength(3f, 6f).sound(SoundType.WOOD)
                 .pushReaction(PushReaction.BLOCK).noLootTable();
@@ -109,6 +125,9 @@ public final class ModBlocks {
             DecorDoorBlock::new, doorProps(MapColor.WOOD)));
     public static final DeferredBlock<ExitDoorBlock> EXIT_DOOR = withItem(BLOCKS.registerBlock("exit_door",
             ExitDoorBlock::new, doorProps(MapColor.COLOR_GREEN)));
+    /** Level Fun's way out. Papered over in the same wallpaper as everything else. */
+    public static final DeferredBlock<ExitDoorBlock> PARTY_EXIT_DOOR = withItem(BLOCKS.registerBlock("party_exit_door",
+            ExitDoorBlock::new, doorProps(MapColor.COLOR_YELLOW)));
     public static final DeferredBlock<HubDoorBlock> HUB_DOOR = withItem(BLOCKS.registerBlock("hub_door",
             HubDoorBlock::new, doorProps(MapColor.COLOR_BLACK)));
 

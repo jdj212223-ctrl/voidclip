@@ -26,6 +26,7 @@ public final class VoidConfig {
         public final ModConfigSpec.IntValue stillTicks;
         public final ModConfigSpec.DoubleValue swimChancePerTick;
         public final ModConfigSpec.IntValue noclipCooldown;
+        public final ModConfigSpec.DoubleValue levelFunChance;
         public final ModConfigSpec.BooleanValue creativeNoclip;
         public final ModConfigSpec.IntValue stayTraumaTicks;
         public final ModConfigSpec.BooleanValue overworldBleed;
@@ -46,6 +47,8 @@ public final class VoidConfig {
                     .defineInRange("swimChancePerTick", 1.0 / 9000.0, 0.0, 1.0);
             noclipCooldown = b.comment("Ticks after a noclip before another can happen.")
                     .defineInRange("noclipCooldown", 20 * 60, 0, Integer.MAX_VALUE);
+            levelFunChance = b.comment("Chance that noclipping out of Level 0 lands you in Level Fun instead of going deeper.")
+                    .defineInRange("levelFunChance", 0.04, 0.0, 1.0);
             creativeNoclip = b.comment("Allow creative-mode players to noclip naturally.")
                     .define("creativeNoclip", false);
             b.pop();

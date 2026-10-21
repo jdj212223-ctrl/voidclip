@@ -326,5 +326,23 @@
         "stream": false
       }
     ]
+  },
+  "party_music": {
+    "subtitle": "subtitles.voidclip.party_music",
+    "sounds": [
+      {
+        "name": "voidclip:party_music",
+        "stream": true
+      }
+    ]
+  },
+  "partygoer_giggle": {
+    "subtitle": "subtitles.voidclip.partygoer_giggle",
+    "sounds": [
+      {
+        "name": "voidclip:partygoer_giggle",
+        "stream": false
+      }
+    ]
   }
 }

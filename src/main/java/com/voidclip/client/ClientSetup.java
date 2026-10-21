@@ -54,6 +54,7 @@ public final class ClientSetup {
         e.registerEntityRenderer(ModEntities.CLOWN.get(), c -> new GauntRenderer<>(c, tex("clown"), 0.88f, false));
         e.registerEntityRenderer(ModEntities.LIBRARIAN.get(), c -> new GauntRenderer<>(c, tex("librarian"), 1.5f, false));
         e.registerEntityRenderer(ModEntities.REDACTED.get(), c -> new GauntRenderer<>(c, tex("redacted"), 0.97f, false));
+        e.registerEntityRenderer(ModEntities.PARTYGOER.get(), c -> new GauntRenderer<>(c, tex("partygoer"), 0.95f, false));
         e.registerEntityRenderer(ModEntities.APPARITION.get(), ApparitionRenderer::new);
     }
 

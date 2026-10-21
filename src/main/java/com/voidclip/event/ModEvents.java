@@ -9,6 +9,7 @@ import com.voidclip.entity.Duller;
 import com.voidclip.entity.Faceling;
 import com.voidclip.entity.Hound;
 import com.voidclip.entity.Librarian;
+import com.voidclip.entity.Partygoer;
 import com.voidclip.entity.PoolCreature;
 import com.voidclip.entity.Redacted;
 import com.voidclip.entity.SkinStealer;
@@ -40,5 +41,6 @@ public final class ModEvents {
         e.put(ModEntities.CLOWN.get(), Clown.createAttributes().build());
         e.put(ModEntities.LIBRARIAN.get(), Librarian.createAttributes().build());
         e.put(ModEntities.REDACTED.get(), Redacted.createAttributes().build());
+        e.put(ModEntities.PARTYGOER.get(), Partygoer.createAttributes().build());
     }
 }
