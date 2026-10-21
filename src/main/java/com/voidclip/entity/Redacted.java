@@ -1,6 +1,7 @@
 package com.voidclip.entity;
 
 import com.voidclip.network.BlackoutPayload;
+import com.voidclip.network.Net;
 import com.voidclip.registry.ModDamageTypes;
 import com.voidclip.registry.ModSounds;
 import net.minecraft.server.level.ServerPlayer;
@@ -13,7 +14,6 @@ import net.minecraft.world.entity.monster.Monster;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.neoforge.network.PacketDistributor;
 
 /** [REDACTED] */
 public class Redacted extends BackroomsMonster {
@@ -67,7 +67,7 @@ public class Redacted extends BackroomsMonster {
             yHeadRot = getYRot();
         } else if (ready && t instanceof ServerPlayer sp) {
             level().playSound(null, blockPosition(), ModSounds.REDACTED_STING.get(), SoundSource.HOSTILE, 2f, 1f);
-            PacketDistributor.sendToPlayer(sp, new BlackoutPayload(60));
+            Net.send(sp, new BlackoutPayload(60));
             endIn = 40;
         }
     }

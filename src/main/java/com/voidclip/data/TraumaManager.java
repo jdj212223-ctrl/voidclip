@@ -1,10 +1,10 @@
 package com.voidclip.data;
 
 import com.voidclip.advancement.VoidTrigger;
+import com.voidclip.network.Net;
 import com.voidclip.network.SyncTraumaPayload;
 import com.voidclip.registry.ModAttachments;
 import net.minecraft.server.level.ServerPlayer;
-import net.neoforged.neoforge.network.PacketDistributor;
 
 public final class TraumaManager {
     private TraumaManager() {}
@@ -40,6 +40,6 @@ public final class TraumaManager {
 
     public static void sync(ServerPlayer player) {
         TraumaData d = get(player);
-        PacketDistributor.sendToPlayer(player, new SyncTraumaPayload(d.stacks, d.bled, d.depth, d.backroomsTicks));
+        Net.send(player, new SyncTraumaPayload(d.stacks, d.bled, d.depth, d.backroomsTicks));
     }
 }

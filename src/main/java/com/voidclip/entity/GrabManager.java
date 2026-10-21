@@ -3,6 +3,7 @@ package com.voidclip.entity;
 import com.voidclip.advancement.VoidTrigger;
 import com.voidclip.data.TraumaManager;
 import com.voidclip.network.GrabPayload;
+import com.voidclip.network.Net;
 import com.voidclip.noclip.NoclipManager;
 import com.voidclip.registry.ModSounds;
 import net.minecraft.server.level.ServerPlayer;
@@ -10,7 +11,6 @@ import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.neoforge.network.PacketDistributor;
 
 import java.util.HashMap;
 import java.util.Map;
@@ -102,7 +102,7 @@ public final class GrabManager {
     }
 
     private static void send(ServerPlayer p, Grab g, int outcome) {
-        PacketDistributor.sendToPlayer(p, new GrabPayload(g.grabberId, g.progress, g.duration - g.ticks, outcome));
+        Net.send(p, new GrabPayload(g.grabberId, g.progress, g.duration - g.ticks, outcome));
     }
 
     public static void clear(Player p) {
