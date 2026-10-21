@@ -32,6 +32,7 @@ public final class VoidConfig {
         public final ModConfigSpec.BooleanValue unbreakableWalls;
         public final ModConfigSpec.BooleanValue suppressLightSources;
         public final ModConfigSpec.DoubleValue entitySpawnMultiplier;
+        public final ModConfigSpec.BooleanValue skinStealerVoiceMimic;
 
         Common(ModConfigSpec.Builder b) {
             b.push("noclip");
@@ -63,6 +64,14 @@ public final class VoidConfig {
                     .define("suppressLightSources", true);
             entitySpawnMultiplier = b.comment("Multiplier for entity director spawn chances.")
                     .defineInRange("entitySpawnMultiplier", 1.0, 0.0, 20.0);
+            b.pop();
+
+            b.push("voice");
+            skinStealerVoiceMimic = b.comment("With Simple Voice Chat: Skin-Stealers replay a few seconds of the voice of the player they",
+                            "imitate. Needs a short rolling buffer (at most 10 s) of each speaking player's voice inside the",
+                            "backrooms, kept in memory only: never written to disk or logs, dropped on disconnect or on leaving",
+                            "the backrooms. Players can opt out for their own voice with /voidclip voicemimic off.")
+                    .define("skinStealerVoiceMimic", true);
             b.pop();
         }
     }

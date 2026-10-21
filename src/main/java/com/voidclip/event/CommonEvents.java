@@ -9,6 +9,7 @@ import com.voidclip.data.TraumaManager;
 import com.voidclip.entity.BackroomsMonster;
 import com.voidclip.entity.Director;
 import com.voidclip.entity.GrabManager;
+import com.voidclip.entity.Mimicry;
 import com.voidclip.level.BackroomsLevel;
 import com.voidclip.noclip.NoclipManager;
 import com.voidclip.noclip.NoclipTracker;
@@ -67,7 +68,10 @@ public final class CommonEvents {
 
     @SubscribeEvent
     public static void login(PlayerEvent.PlayerLoggedInEvent e) {
-        if (e.getEntity() instanceof ServerPlayer p) TraumaManager.sync(p);
+        if (e.getEntity() instanceof ServerPlayer p) {
+            TraumaManager.sync(p);
+            Mimicry.loaded(p);
+        }
     }
 
     @SubscribeEvent
@@ -75,6 +79,7 @@ public final class CommonEvents {
         NoclipManager.clear(e.getEntity());
         GrabManager.clear(e.getEntity());
         NoclipTracker.clear(e.getEntity());
+        Mimicry.loggedOut(e.getEntity().getUUID());
     }
 
     @SubscribeEvent
@@ -86,6 +91,8 @@ public final class CommonEvents {
         } else if (e.getFrom() == BackroomsLevel.DIMENSION && e.getTo() == Level.OVERWORLD) {
             VoidTrigger.fire(p, VoidTrigger.HUM_FOLLOWS);
         }
+        // Whatever was holding on to your voice in there lets go of it when you leave.
+        if (e.getFrom() == BackroomsLevel.DIMENSION) Mimicry.forget(p.getUUID());
         TraumaManager.sync(p);
     }
 

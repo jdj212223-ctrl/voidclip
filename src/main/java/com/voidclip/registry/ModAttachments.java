@@ -1,5 +1,6 @@
 package com.voidclip.registry;
 
+import com.mojang.serialization.Codec;
 import com.voidclip.VoidClip;
 import com.voidclip.data.TraumaData;
 import net.neoforged.neoforge.attachment.AttachmentType;
@@ -14,6 +15,10 @@ public final class ModAttachments {
     /** Saved to player NBT, survives death. There is no clean escape. */
     public static final Supplier<AttachmentType<TraumaData>> TRAUMA = ATTACHMENTS.register("trauma",
             () -> AttachmentType.builder(TraumaData::new).serialize(TraumaData.CODEC).copyOnDeath().build());
+
+    /** The player said no to having their voice borrowed. Kept across death and relogs. */
+    public static final Supplier<AttachmentType<Boolean>> VOICE_MIMIC_OPT_OUT = ATTACHMENTS.register("voice_mimic_opt_out",
+            () -> AttachmentType.builder(() -> false).serialize(Codec.BOOL).copyOnDeath().build());
 
     private ModAttachments() {}
 }
