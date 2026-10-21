@@ -11,7 +11,8 @@ A liminal horror mod for **NeoForge 1.21.1**. Silence, echo, wrongness.
 ./gradlew runGameTestServer  # generates every level and checks it's walkable
 ```
 
-Optional: [Simple Voice Chat](https://modrinth.com/plugin/simple-voice-chat) for voice echo. VoidClip runs fine without it.
+Optional: [Simple Voice Chat](https://modrinth.com/plugin/simple-voice-chat) for voice echo and Skin-Stealer voice
+mimicry (see [Voice mimicry and privacy](#voice-mimicry-and-privacy)). VoidClip runs fine without it.
 
 Optional: [Veil](https://modrinth.com/mod/veil) 4.5+ (FoundryMC, `foundry.veil:veil-neoforge-1.21.1` on
 maven.blamejared.com) for the full post-processing look. Veil 4.5.x supports Sodium 0.8.12+ and Iris on NeoForge;
@@ -21,23 +22,33 @@ it refuses to load alongside Embeddium/Rubidium/Celeritas.
 
 ```
 /voidclip noclip [level]     full noclip sequence (next level down, or the one named)
-/voidclip goto <level>       instant teleport: 0..11, 37, 94, 188, 324, 999, 3999, end, hub
+/voidclip goto <level>       instant teleport: 0, 0.2, 1..11, 13, 14, 18, 19, 20, 21, 37, 52, 64, 94, 188, 283, 324,
+                             999, 3999, end, hub
 /voidclip exit
 /voidclip trauma get | set <0-8> | clear
 ```
 
+For everyone (no op needed): `/voidclip voicemimic [on|off]`.
+
 ## Layout
 
 All levels share one dimension, `voidclip:the_backrooms`. Each level owns a 2^20-block band along X
-(`BackroomsLevel.at(x)`), so a level is a pure function of position. Generation is column-by-column and
-seeded (`world/LevelGenerators.java`). The floor is at y=8.
+(`BackroomsLevel.band()`, `BackroomsLevel.at(x)`), so a level is a pure function of position. The first twenty
+enum entries (up to the hub) own bands 0..19 as in 0.1; levels added since are appended to the enum and own
+bands -1, -2, ... so older worlds never move. The world border allows about 28 bands each way. Generation is
+column-by-column and seeded (`world/LevelGenerators.java`). The floor is at y=8.
+
+The noclip order is the explicit `BackroomsLevel.CHAIN` (Level ! last). The hub has 38 door slots, 19 on each
+long wall. Adding a level: enum entry at the end, `CHAIN` slot, generator case, `LEVELS` entry in
+`tools/gen_assets.py` (same order as the enum), optional `Director` rule, `PostFx` grade and `ClientSounds` ambience.
 
 | Area | Where |
 |---|---|
 | Levels, echo profiles | `level/BackroomsLevel.java`, `level/EchoProfile.java` |
 | Noclip triggers + sequence | `noclip/`, `client/NoclipClient.java`, `mixin/CameraMixin.java` |
 | Echo | `client/sound/EchoEngine.java` (OpenAL EFX reverb on every source), `client/sound/ClientSounds.java` (long delayed returns, late footstep, overworld silence) |
-| Voice | `voice/` (SVC plugin: room reverb on the mic, delayed drifting echo from the wrong direction) |
+| Voice | `voice/` (SVC plugin: room reverb on the mic, delayed drifting echo from the wrong direction, Skin-Stealer mimicry); `entity/Mimicry.java` is the SVC-free bridge |
+| Ambience | `client/sound/ClientSounds.java` (`ambience(level)`: distant doors, vents, footsteps, murmurs; never music) |
 | Trauma | `data/` (NBT attachment), `client/fx/TraumaFx.java`, `client/gui/` |
 | Screen post-processing | `client/fx/PostFx.java` (decides what runs, per-level grading), `client/fx/veil/VeilFx.java` (the only Veil code) |
 | Entities | `entity/`, spawned by `entity/Director.java` |
@@ -58,8 +69,24 @@ The Veil pipeline and its shaders are hand-written, not generated: `assets/voidc
 
 ## Config
 
-`config/voidclip-common.toml`: noclip chances, trauma rate, overworld bleed, spawn rates.
+`config/voidclip-common.toml`: noclip chances, trauma rate, overworld bleed, spawn rates, `skinStealerVoiceMimic`.
 `config/voidclip-client.toml`: **`reduceFlashing`** (photosensitivity: replaces the rapid black/white grab flashing with a slow dark pulse), EFX reverb, delayed echoes, distortion shader, apparitions.
+
+## Voice mimicry and privacy
+
+With Simple Voice Chat installed, a Skin-Stealer imitating a player can replay two to four seconds of something that
+player said, from its own position, slowed, lowered and garbled. To do that the server keeps:
+
+- at most **10 seconds** of each speaking player's decoded voice, speech only (silence isn't kept);
+- **in memory only**: never written to disk, never logged, never sent anywhere except back out through voice chat as
+  the Skin-Stealer's voice to players near it;
+- only while that player is **inside the backrooms**. It is zeroed and dropped when they leave, disconnect, opt out,
+  or the server stops.
+
+Turn it off for the whole server with `skinStealerVoiceMimic = false` in `config/voidclip-common.toml`. Any player can
+refuse for their own voice with `/voidclip voicemimic off` (saved on the player; nothing of their voice is kept from
+then on). Simple Voice Chat has no per-player recording consent of its own that a plugin can read, hence the command.
+Without SVC, none of this code is loaded and Skin-Stealers are silent.
 
 ## Post-processing
 

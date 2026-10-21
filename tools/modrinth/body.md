@@ -10,7 +10,7 @@ You can't walk in. Every so often reality gets thin and you **noclip**: on a ran
 Each noclip takes you **one level deeper**, never back up.
 
 ## The levels
-Level 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 37, 94, 188, 324, 999, 3999, Level !, and the Hub that connects them through its doors. Every ceiling is a little too high and every corridor a little too wide. There's no sky and no day or night. Just the fluorescent hum.
+Level 0, 0.2, 1 to 11, 13, 14, 18, 19, 20, 21, 37, 52, 64, 94, 188, 283, 324, 999, 3999, Level !, and the Hub that connects them through its doors. Infinite apartments with one door left open, an empty hospital ward, a nursery built for something much bigger than you, an attic, a parking garage, an airport after the last flight, school halls, a dead mall, endless waiting rooms. Every ceiling is a little too high and every corridor a little too wide. There's no sky and no day or night. Just the fluorescent hum, and sounds from rooms you aren't in: a door closing far away, footsteps two rooms over, someone talking too far off to make out. Never music.
 
 ## Everything echoes
 Footsteps, eating, opening your inventory, getting hurt. Every level has its own acoustics, from the wet echo of Level 0 to Level 324, where sounds come back seconds later from behind you. Your footsteps keep going for one more step after you stop.
@@ -18,14 +18,19 @@ Footsteps, eating, opening your inventory, getting hurt. Every level has its own
 With **Simple Voice Chat**, your own voice echoes back too, from the wrong direction, a little different the longer you stay. Whispering still echoes. There is no quiet.
 
 ## Things live here
-Every level has something in it: Bacteria, Smilers, Crawlers, Skin-Stealers, Hounds, Deathmoths and more. Some hunt by sound, some freeze when you look at them, and some only watch. Level 324 has nothing in it. That's the point.
+Most levels have something in it: Bacteria, Smilers, Crawlers, Skin-Stealers, Hounds, Deathmoths and more. Some hunt by sound, some freeze when you look at them, some only turn toward you when you look away, and some stand facing the wall. Level 324 has nothing in it. That's the point.
+
+The **Skin-Stealer** looks like someone on your server, walks like them, holds what they're holding and crouches at you the way they do. With Simple Voice Chat it can say something they said.
+
+## Voice mimicry and privacy
+With Simple Voice Chat, the server keeps at most 10 seconds of each speaking player's voice while they're inside the backrooms, so a Skin-Stealer can borrow it. It's kept **in memory only**, never written to disk or logged, and dropped when you leave the backrooms or disconnect. Server owners can turn it off with `skinStealerVoiceMimic = false` in `config/voidclip-common.toml`; any player can refuse for their own voice with `/voidclip voicemimic off`.
 
 ## You bring it home
 Getting out costs you. Trauma stacks, survives death, and stays with you. After your first visit, the overworld is never the same: it's silent, nothing spawns near you, and sometimes there's a hum in the distance or a shape in a dark corner.
 
 ## Requirements
 - Minecraft 1.21.1, NeoForge 21.1.x
-- Optional: Simple Voice Chat (voice echo), Veil (full post-processing shaders)
+- Optional: Simple Voice Chat (voice echo, Skin-Stealer voice mimicry), Veil (full post-processing shaders)
 
 ## Accessibility
 Getting grabbed makes the screen flash black and white. Set `reduceFlashing = true` in `config/voidclip-client.toml` to replace it with a slow pulse.
