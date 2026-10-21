@@ -18,7 +18,15 @@ import java.util.function.Supplier;
 
 /** Puts one level's inhabitant somewhere near you, a little out of sight. */
 public final class Director {
+    /** Nothing spawns near you for this long after you arrive somewhere. Let them stand up first. */
+    private static final int GRACE_TICKS = 20 * 60;
+    private static final java.util.Map<java.util.UUID, Long> ARRIVED = new java.util.concurrent.ConcurrentHashMap<>();
+
     private Director() {}
+
+    public static void arrived(ServerPlayer player) {
+        ARRIVED.put(player.getUUID(), player.serverLevel().getGameTime());
+    }
 
     private record Rule(Supplier<? extends EntityType<?>> type, double chance, int cap, int min, int max, int group,
                         boolean water, boolean dark) {}
@@ -47,6 +55,8 @@ public final class Director {
     public static void tick(ServerPlayer player) {
         if (player.tickCount % 80 != 0 || player.isSpectator() || player.isCreative()) return;
         if (!(player.level() instanceof ServerLevel level) || !BackroomsLevel.isBackrooms(level)) return;
+        Long arrivedAt = ARRIVED.get(player.getUUID());
+        if (arrivedAt != null && level.getGameTime() - arrivedAt < GRACE_TICKS) return;
         Rule rule = rule(BackroomsLevel.at(player.getX()));
         RandomSource r = player.getRandom();
         if (rule == null || r.nextDouble() > rule.chance * VoidConfig.COMMON.entitySpawnMultiplier.get()) return;
