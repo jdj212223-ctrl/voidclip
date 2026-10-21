@@ -11,6 +11,14 @@ More levels, more quiet, more wrong.
   (an attic, gable after gable), **20** (a parking garage), **21** (an airport terminal at night, PA announcements
   nobody can understand), **52** (school halls, lockers, classrooms), **64** (a dead mall under black skylights) and
   **283** (the last room: waiting rooms, chairs facing a door that doesn't open).
+- **Level Fun =)**: bright party rooms that are wrong. Colourful carpet, balloons against the ceiling, bunting,
+  cakes with candles nobody lit, smiley faces on the walls, every light working, and a party playing in the next
+  room: upbeat, four to the floor, a little out of tune, muffled through the wall. It is off the noclip chain:
+  you get there rarely, by noclipping out of Level 0 (`levelFunChance`, default 4%) or through one hub door. There
+  are no exit signs. The only exit is a door papered over in the same wallpaper, about one per few hundred rooms;
+  noclipping out takes you on to Level 0.2. Its inhabitants are the **Partygoers**: smiling yellow figures that
+  hold perfectly still while you look at them and come closer while you don't, and talk to you in chat as
+  `<=)>`: "Hey! :D let's party!".
 - They sit in the noclip chain between the old levels in numeric order; Level ! is still last. The hub has a second
   wall of doors, so every level has one.
 - Level 0 and 4 sometimes open out into halls with no inner walls at all.

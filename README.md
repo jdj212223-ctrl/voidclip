@@ -23,7 +23,7 @@ it refuses to load alongside Embeddium/Rubidium/Celeritas.
 ```
 /voidclip noclip [level]     full noclip sequence (next level down, or the one named)
 /voidclip goto <level>       instant teleport: 0, 0.2, 1..11, 13, 14, 18, 19, 20, 21, 37, 52, 64, 94, 188, 283, 324,
-                             999, 3999, end, hub
+                             999, 3999, end, hub, fun
 /voidclip exit
 /voidclip trauma get | set <0-8> | clear
 ```
@@ -38,8 +38,9 @@ enum entries (up to the hub) own bands 0..19 as in 0.1; levels added since are a
 bands -1, -2, ... so older worlds never move. The world border allows about 28 bands each way. Generation is
 column-by-column and seeded (`world/LevelGenerators.java`). The floor is at y=8.
 
-The noclip order is the explicit `BackroomsLevel.CHAIN` (Level ! last). The hub has 38 door slots, 19 on each
-long wall. Adding a level: enum entry at the end, `CHAIN` slot, generator case, `LEVELS` entry in
+The noclip order is the explicit `BackroomsLevel.CHAIN` (Level ! last). Level Fun is deliberately off the chain:
+you reach it by chance from Level 0 (`NoclipManager.destination`) or a hub door, and leave it to Level 0.2. The hub's
+doors are `BackroomsLevel.HUB_DOORS` (the chain, then Level Fun); there are 38 slots, 19 on each long wall. Adding a level: enum entry at the end, `CHAIN` slot, generator case, `LEVELS` entry in
 `tools/gen_assets.py` (same order as the enum), optional `Director` rule, `PostFx` grade and `ClientSounds` ambience.
 
 | Area | Where |
@@ -69,7 +70,8 @@ The Veil pipeline and its shaders are hand-written, not generated: `assets/voidc
 
 ## Config
 
-`config/voidclip-common.toml`: noclip chances, trauma rate, overworld bleed, spawn rates, `skinStealerVoiceMimic`.
+`config/voidclip-common.toml`: noclip chances (including `levelFunChance`), trauma rate, overworld bleed, spawn rates,
+`skinStealerVoiceMimic`.
 `config/voidclip-client.toml`: **`reduceFlashing`** (photosensitivity: replaces the rapid black/white grab flashing with a slow dark pulse), EFX reverb, delayed echoes, distortion shader, apparitions.
 
 ## Voice mimicry and privacy
