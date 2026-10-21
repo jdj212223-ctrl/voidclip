@@ -15,9 +15,9 @@ More levels, more quiet, more wrong.
   wall of doors, so every level has one.
 - Level 0 and 4 sometimes open out into halls with no inner walls at all.
 - **Existing worlds:** nothing moves. The original twenty levels keep their X positions (`BAND` is still 2^20); the
-  new ones live on negative X. A 0.1 player whose deepest level was Level 1 or later will find the chain now has
-  extra stops (0.2 after 0, 13 to 21 after 11, 52 after 37, 283 after 188); hub doors and `/voidclip goto` reach
-  all of them.
+  new ones live on negative X. The "deepest level reached" saved on each player is a position in the noclip chain,
+  and the chain gained stops (0.2 after 0, 13 to 21 after 11, 52 after 37, 283 after 188), so for 0.1 players it
+  now points at the same level or a few stops earlier. That only affects where noclipping out of the hub sends you.
 
 ### Skin-Stealer
 - Uses the real player model, arm shape included, and moves like a player: walks, strolls, looks around, follows
