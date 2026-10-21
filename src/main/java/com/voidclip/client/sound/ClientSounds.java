@@ -27,6 +27,7 @@ import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.function.Supplier;
 
 /**
  * Everything that echoes. EFX gives the room its reverb; this class adds the long, discrete returns
@@ -165,11 +166,61 @@ public final class ClientSounds {
                 Mth.clamp(pitch * p.pitch, 0.5f, 2f), x, y, z, o.getAttenuation(), o.isRelative()));
     }
 
+    /** A sound that happens somewhere else in the level: roughly once every {@code oneIn} ticks, about {@code radius} away. */
+    private record Amb(Supplier<SoundEvent> sound, int oneIn, float volume, float pitch, float pitchSpread, double radius) {}
+
+    private static Amb amb(Supplier<? extends SoundEvent> s, int oneIn, float volume, float pitch, double radius) {
+        return new Amb(s::get, oneIn, volume, pitch, 0.12f, radius);
+    }
+
+    private static final Amb VENT = amb(ModSounds.AMB_VENT, 2400, 0.8f, 1f, 10);
+    private static final Amb DOOR = amb(ModSounds.AMB_DOOR_FAR, 3600, 1.6f, 1f, 22);
+    private static final Amb STEPS = amb(ModSounds.AMB_FOOTSTEPS_FAR, 5200, 1.4f, 1f, 20);
+    private static final Amb MURMUR = amb(ModSounds.AMB_MURMUR, 9000, 1.3f, 1f, 22);
+    private static final Amb RELAY = amb(ModSounds.AMB_RELAY, 3000, 0.7f, 1f, 9);
+    private static final Amb KNOCK = amb(ModSounds.AMB_KNOCK, 4200, 1.4f, 1f, 16);
+    private static final Amb CREAK = amb(ModSounds.AMB_CREAK, 1600, 0.9f, 0.9f, 8);
+    private static final Amb LOCKER = amb(ModSounds.AMB_LOCKER, 3600, 1.8f, 1f, 24);
+    private static final Amb CART = amb(ModSounds.AMB_CART, 5000, 1.6f, 1f, 26);
+    private static final Amb PA = amb(ModSounds.AMB_PA, 4800, 1.8f, 1f, 14);
+    private static final Amb TV = amb(ModSounds.AMB_TV, 3000, 0.9f, 1f, 10);
+    private static final Amb DRIP = amb(ModSounds.PIPE_DRIP, 140, 0.5f, 1f, 8);
+    private static final Amb FLOW = amb(ModSounds.PIPE_FLOW, 500, 0.7f, 0.9f, 10);
+    private static final Amb[] NONE = {};
+
+    /** Never music. Just the building, doing things in rooms you aren't in. */
+    private static Amb[] ambience(BackroomsLevel level) {
+        return switch (level) {
+            case LEVEL_0, LEVEL_3999 -> new Amb[]{VENT, DOOR, STEPS, RELAY, MURMUR};
+            case LEVEL_0_2 -> new Amb[]{VENT, DOOR, STEPS, RELAY, KNOCK, DRIP};
+            case LEVEL_1 -> new Amb[]{DOOR, STEPS, RELAY};
+            case LEVEL_2 -> new Amb[]{DRIP, FLOW, VENT};
+            case LEVEL_3 -> new Amb[]{RELAY, VENT, STEPS};
+            case LEVEL_4, LEVEL_11 -> new Amb[]{VENT, RELAY, DOOR, MURMUR};
+            case LEVEL_5 -> new Amb[]{DOOR, KNOCK, STEPS, TV};
+            case LEVEL_13 -> new Amb[]{KNOCK, TV, DOOR, STEPS, MURMUR};
+            case LEVEL_14 -> new Amb[]{VENT, CART, DOOR, RELAY, MURMUR};
+            case LEVEL_18 -> new Amb[]{CREAK, STEPS, DOOR};
+            case LEVEL_19 -> new Amb[]{CREAK, STEPS, KNOCK};
+            case LEVEL_20 -> new Amb[]{DOOR, STEPS, DRIP, RELAY};
+            case LEVEL_21 -> new Amb[]{PA, STEPS, CART, MURMUR};
+            case LEVEL_52 -> new Amb[]{LOCKER, STEPS, DOOR, MURMUR};
+            case LEVEL_64 -> new Amb[]{CART, STEPS, PA, VENT};
+            case LEVEL_283 -> new Amb[]{DOOR, MURMUR, RELAY};
+            case LEVEL_37 -> new Amb[]{DRIP, VENT};
+            case LEVEL_188 -> new Amb[]{STEPS, CREAK};
+            case HUB -> new Amb[]{DOOR, KNOCK};
+            default -> NONE; // the deep levels, and 324: nothing at all
+        };
+    }
+
     private static void levelAmbience(Minecraft mc, LocalPlayer player, @Nullable BackroomsLevel level) {
-        if (level != BackroomsLevel.LEVEL_2) return;
-        // Water in the pipes. There is no water.
-        if (RANDOM.nextInt(140) == 0) at(mc, player, ModSounds.PIPE_DRIP.get(), 0.5f, 0.8f + RANDOM.nextFloat() * 0.4f, 8);
-        if (RANDOM.nextInt(500) == 0) at(mc, player, ModSounds.PIPE_FLOW.get(), 0.7f, 0.9f, 10);
+        if (level == null) return;
+        for (Amb a : ambience(level)) {
+            if (RANDOM.nextInt(a.oneIn) != 0) continue;
+            float pitch = a.pitch * (1f + (RANDOM.nextFloat() - 0.5f) * a.pitchSpread);
+            at(mc, player, a.sound.get(), a.volume, pitch, a.radius);
+        }
     }
 
     public static void at(Minecraft mc, LocalPlayer player, SoundEvent sound, float vol, float pitch, double radius) {

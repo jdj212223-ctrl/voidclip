@@ -36,6 +36,20 @@ public final class ModSounds {
     public static final DeferredHolder<SoundEvent, SoundEvent> PIPE_DRIP = reg("pipe_drip");
     public static final DeferredHolder<SoundEvent, SoundEvent> PIPE_FLOW = reg("pipe_flow");
     public static final DeferredHolder<SoundEvent, SoundEvent> EXIT_DOOR = reg("exit_door");
+    // 2.0
+    public static final DeferredHolder<SoundEvent, SoundEvent> SKIN_STEALER_REVEAL = reg("skin_stealer_reveal");
+    public static final DeferredHolder<SoundEvent, SoundEvent> LIBRARIAN_SHUSH = reg("librarian_shush");
+    public static final DeferredHolder<SoundEvent, SoundEvent> AMB_VENT = reg("amb_vent");
+    public static final DeferredHolder<SoundEvent, SoundEvent> AMB_DOOR_FAR = reg("amb_door_far");
+    public static final DeferredHolder<SoundEvent, SoundEvent> AMB_KNOCK = reg("amb_knock");
+    public static final DeferredHolder<SoundEvent, SoundEvent> AMB_FOOTSTEPS_FAR = reg("amb_footsteps_far");
+    public static final DeferredHolder<SoundEvent, SoundEvent> AMB_MURMUR = reg("amb_murmur");
+    public static final DeferredHolder<SoundEvent, SoundEvent> AMB_RELAY = reg("amb_relay");
+    public static final DeferredHolder<SoundEvent, SoundEvent> AMB_PA = reg("amb_pa");
+    public static final DeferredHolder<SoundEvent, SoundEvent> AMB_CREAK = reg("amb_creak");
+    public static final DeferredHolder<SoundEvent, SoundEvent> AMB_LOCKER = reg("amb_locker");
+    public static final DeferredHolder<SoundEvent, SoundEvent> AMB_CART = reg("amb_cart");
+    public static final DeferredHolder<SoundEvent, SoundEvent> AMB_TV = reg("amb_tv");
 
     private ModSounds() {}
 }

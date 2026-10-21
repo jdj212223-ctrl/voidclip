@@ -895,12 +895,162 @@ def sounds():
     clunk = np.sin(2 * np.pi * 90 * tt) * np.exp(-np.maximum(0, tt - 1.2) * 30) * (tt > 1.2)
     save("exit_door", creak + clunk, 0.8)
 
+    sounds_2()
+
+
+def lowpass(x, hz):
+    a = np.exp(-2 * np.pi * hz / SR)
+    y = np.zeros_like(x)
+    acc = 0.0
+    for i in range(len(x)):
+        acc = (1 - a) * x[i] + a * acc
+        y[i] = acc
+    return y
+
+
+def room(x, seed, decay=0.6, taps=6, spread=0.08):
+    """A cheap smear of early reflections and a tail, so 'distant' sounds have walls between them and you."""
+    r = rng(seed)
+    out = x.copy()
+    for _ in range(taps):
+        d = int(r.uniform(0.01, spread) * SR)
+        g = r.uniform(0.2, 0.5)
+        out[d:] += x[:-d] * g
+    tail = band(noise(len(x) / SR, seed + 1), 80, 2500) * np.exp(-t(len(x) / SR) / decay) * 0.02
+    return out + np.convolve(x, tail[: int(SR * decay)], mode="full")[: len(x)] * 0.15
+
+
+def formant_voice(sec, seed, f0=118, syllables=None, whisper=False):
+    """Speech-shaped sound with no words in it: a glottal buzz through moving vowel formants."""
+    n = int(SR * sec)
+    r = rng(seed)
+    vowels = [(730, 1090, 2440), (270, 2290, 3010), (300, 870, 2240), (530, 1840, 2480), (570, 840, 2410), (440, 1020, 2240)]
+    tt = t(sec)
+    pitch = f0 * (1 + 0.08 * np.sin(2 * np.pi * 0.7 * tt + r.uniform(0, 6)) + 0.03 * band(r.normal(0, 1, n), 1, 6))
+    phase = np.cumsum(pitch) / SR
+    src = (r.normal(0, 1, n) * 0.6) if whisper else (2 * (phase % 1) - 1) ** 3 + r.normal(0, 0.05, n)
+    out = np.zeros(n)
+    syl = syllables or int(sec * 4)
+    edges = np.sort(r.uniform(0, n, syl - 1)).astype(int)
+    starts = np.concatenate([[0], edges])
+    stops = np.concatenate([edges, [n]])
+    for s0, s1 in zip(starts, stops):
+        L = s1 - s0
+        if L < 400:
+            continue
+        v = vowels[r.integers(0, len(vowels))]
+        seg = sum(band(src[s0:s1], f * 0.85, f * 1.15) * a for f, a in zip(v, (1.0, 0.6, 0.25)))
+        gap = r.random() < 0.2
+        e = np.sin(np.linspace(0, np.pi, L)) ** 0.6 * (0.1 if gap else 1.0)
+        out[s0:s1] += seg * e
+    return out
+
+
+def sounds_2():
+    # The Skin-Stealer stops pretending: a wet crack, then an inhale that goes on too long.
+    tt = t(1.4)
+    crack = band(noise(1.4, 100), 900, 7000) * np.exp(-tt * 40) * 1.4
+    crack += band(noise(1.4, 101), 60, 400) * np.exp(-tt * 18)
+    inhale = band(noise(1.4, 102), 500, 3200) * np.clip((tt - 0.12) / 1.1, 0, 1) ** 1.5 * (tt > 0.12)
+    inhale *= 1 + 0.4 * np.sin(2 * np.pi * 23 * tt)
+    save("skin_stealer_reveal", np.tanh((crack + inhale * 0.9) * 1.5) * env(len(tt), 0.0, 0.08), 0.75)
+
+    # Shh. From behind the shelves. From the end of the hall.
+    tt = t(1.3)
+    sh = band(noise(1.3, 103), 1800, 6500) * np.sin(np.linspace(0, np.pi, len(tt))) ** 0.8
+    save("librarian_shush", sh * (1 - 0.3 * (tt > 0.9)), 0.6)
+
+    # Ventilation: air through a duct and a loose slat that rattles when the pressure changes.
+    tt = t(3.0)
+    air = band(noise(3, 104), 120, 1400) * (0.7 + 0.3 * np.sin(2 * np.pi * 0.4 * tt))
+    rattle = np.zeros(len(tt))
+    r = rng(105)
+    pos = int(SR * 0.6)
+    while pos < len(tt) - 400:
+        rattle[pos:pos + 120] += band(r.normal(0, 1, 120), 1500, 5000) * np.exp(-np.arange(120) / 20)
+        pos += int(r.uniform(0.02, 0.06) * SR) if pos < SR * 2.0 else int(r.uniform(0.1, 0.4) * SR)
+    save("amb_vent", room(air * 0.5 + rattle * 1.2, 106) * env(len(tt), 0.5, 0.8), 0.6)
+
+    # A door, far away, pulled shut by someone who didn't want to be heard doing it.
+    tt = t(1.8)
+    latch = band(noise(1.8, 107), 1500, 5000) * np.exp(-np.maximum(0, tt - 0.42) * 60) * (tt > 0.42) * 0.7
+    thump = np.sin(2 * np.pi * 70 * tt) * np.exp(-np.maximum(0, tt - 0.4) * 14) * (tt > 0.4)
+    save("amb_door_far", lowpass(room(thump + latch + band(noise(1.8, 108), 60, 300) * np.exp(-np.maximum(0, tt - 0.4) * 10) * (tt > 0.4), 109, 0.9), 1600), 0.7)
+
+    # Three knocks. Then nothing. Sometimes a fourth, late.
+    tt = t(2.2)
+    k = np.zeros(len(tt))
+    for s0 in (0.1, 0.38, 0.66, 1.75):
+        m = tt > s0
+        k += (np.sin(2 * np.pi * 160 * (tt - s0)) * 0.6 + band(noise(2.2, int(s0 * 100)), 200, 2000) * 0.5) * np.exp(-(tt - s0) * 35) * m * (0.45 if s0 > 1 else 1)
+    save("amb_knock", lowpass(room(k, 110, 0.5), 2200), 0.7)
+
+    # Footsteps, two rooms over, walking away from you. Or toward you; it's hard to tell.
+    tt = t(3.2)
+    fs = np.zeros(len(tt))
+    r = rng(111)
+    for i in range(6):
+        s0 = 0.15 + i * 0.5 + r.uniform(-0.03, 0.03)
+        m = tt > s0
+        fs += band(noise(3.2, 112 + i), 80, 1800) * np.exp(-(tt - s0) * 30) * m * (1 - i * 0.12)
+    save("amb_footsteps_far", lowpass(room(fs, 118, 0.7), 1400), 0.6)
+
+    # Someone talking, too far off to make out. There's nobody else here.
+    save("amb_murmur", lowpass(room(formant_voice(3.5, 119, f0=112), 120, 0.9), 1300) * env(int(SR * 3.5), 0.3, 0.5), 0.5)
+    save("amb_murmur_2", lowpass(room(formant_voice(2.6, 121, f0=196), 122, 0.9), 1500) * env(int(SR * 2.6), 0.3, 0.5), 0.5)
+
+    # A relay somewhere in the walls closes. The lights don't change.
+    tt = t(0.9)
+    click = band(noise(0.9, 123), 1200, 8000) * np.exp(-tt * 120)
+    buzz = np.sign(np.sin(2 * np.pi * 60 * tt)) * 0.08 * np.exp(-tt * 4) * (tt > 0.02)
+    save("amb_relay", room(click + band(buzz, 60, 3000), 124, 0.4), 0.7)
+
+    # Two tones, the PA clearing its throat. Then an announcement nobody can make out.
+    tt = t(4.6)
+    chime = np.zeros(len(tt))
+    for s0, f0 in ((0.0, 659.3), (0.55, 523.3)):
+        m = tt > s0
+        ph = 2 * np.pi * f0 * (tt - s0)
+        chime += (np.sin(ph) + 0.3 * np.sin(2 * ph) + 0.12 * np.sin(3.01 * ph)) * np.exp(-(tt - s0) * 1.8) * m
+    voice = np.zeros(len(tt))
+    v = formant_voice(2.6, 125, f0=150)
+    voice[int(SR * 1.8):int(SR * 1.8) + len(v)] = v[: len(tt) - int(SR * 1.8)]
+    pa = band(chime * 0.5 + voice * 0.8, 300, 3200)  # through ceiling speakers
+    save("amb_pa", room(pa, 126, 1.6, taps=10, spread=0.2), 0.6)
+
+    # Wood under weight, in a room above a room that doesn't have a room above it.
+    tt = t(2.0)
+    f = 90 + 40 * np.sin(2 * np.pi * 0.7 * tt) + 15 * band(noise(2, 127), 1, 8)
+    saw = 2 * ((np.cumsum(f) / SR) % 1) - 1
+    gate = (np.abs(np.sin(2 * np.pi * 1.1 * tt)) > 0.3).astype(float)
+    save("amb_creak", room(band(saw * gate, 150, 2500) * env(len(tt), 0.2, 0.4), 128, 0.4), 0.6)
+
+    # A locker slammed at the far end of a hall.
+    tt = t(1.6)
+    slam = band(noise(1.6, 129), 200, 4000) * np.exp(-tt * 25) + sum(
+        np.sin(2 * np.pi * fr * tt) * np.exp(-tt * d) * a for fr, d, a in ((311, 6, 0.5), (523, 9, 0.3), (877, 12, 0.2)))
+    save("amb_locker", lowpass(room(slam, 130, 1.0, 8, 0.15), 2400), 0.7)
+
+    # One shopping cart, one bad wheel, crossing a floor you can't see the end of.
+    tt = t(3.4)
+    wobble = (np.sin(2 * np.pi * 7.3 * tt) > 0.6).astype(float)
+    cart = band(noise(3.4, 131), 300, 3500) * (0.3 + wobble) * np.sin(np.linspace(0, np.pi, len(tt))) ** 1.5
+    save("amb_cart", lowpass(room(cart, 132, 1.2, 10, 0.2), 1800), 0.5)
+
+    # A television on behind a door. Between channels.
+    tt = t(2.6)
+    tv = band(noise(2.6, 133), 400, 5000) * (0.8 + 0.2 * np.sin(2 * np.pi * 15.7 * tt)) + np.sin(2 * np.pi * 15734 / 4 * tt) * 0.02
+    save("amb_tv", lowpass(room(tv, 134, 0.3), 2000) * env(len(tt), 0.4, 0.6), 0.4)
 
 
 SOUND_NAMES = ["ambient_hum", "distant_hum", "light_buzz", "noclip_glitch", "noclip_thud", "noclip_standup",
                "ui_rustle", "fizzle", "bacteria_ambient", "bacteria_grab", "bacteria_rip", "heartbeat",
                "smiler_vanish", "crawler_scrape", "hound_growl", "moth_flutter", "phantom_whisper", "clown_music",
-               "thing_breath", "redacted_sting", "pipe_drip", "pipe_flow", "exit_door"]
+               "thing_breath", "redacted_sting", "pipe_drip", "pipe_flow", "exit_door",
+               "skin_stealer_reveal", "librarian_shush", "amb_vent", "amb_door_far", "amb_knock", "amb_footsteps_far",
+               "amb_murmur", "amb_relay", "amb_pa", "amb_creak", "amb_locker", "amb_cart", "amb_tv"]
+# Several files behind one sound event: Minecraft picks one each time.
+VARIANTS = {"amb_murmur": ["amb_murmur", "amb_murmur_2"]}
 STREAMED = {"ambient_hum", "clown_music"}
 SUBTITLES = {
     "ambient_hum": "Fluorescent hum", "distant_hum": "Something hums, far away", "light_buzz": "Light buzzes",
@@ -911,6 +1061,10 @@ SUBTITLES = {
     "moth_flutter": "Fluttering", "phantom_whisper": "Whispering", "clown_music": "Carnival music",
     "thing_breath": "Breathing", "redacted_sting": "[REDACTED]", "pipe_drip": "Dripping", "pipe_flow": "Water in the pipes",
     "exit_door": "Heavy door",
+    "skin_stealer_reveal": "Something stops pretending", "librarian_shush": "Shushing", "amb_vent": "Air in the vents",
+    "amb_door_far": "A door closes somewhere", "amb_knock": "Knocking", "amb_footsteps_far": "Footsteps, far off",
+    "amb_murmur": "Someone talking, far away", "amb_relay": "Something clicks in the walls", "amb_pa": "An announcement",
+    "amb_creak": "Wood creaks", "amb_locker": "A locker slams", "amb_cart": "A cart rattles", "amb_tv": "Static behind a door",
 }
 
 
@@ -1015,7 +1169,7 @@ def models():
 
 def sounds_json():
     sj = {n: {"subtitle": f"subtitles.{NS}.{n}",
-              "sounds": [{"name": f"{NS}:{n}", "stream": n in STREAMED}]} for n in SOUND_NAMES}
+              "sounds": [{"name": f"{NS}:{f}", "stream": n in STREAMED} for f in VARIANTS.get(n, [n])]} for n in SOUND_NAMES}
     write_json(sj, ASSETS, "sounds.json")
 
 
