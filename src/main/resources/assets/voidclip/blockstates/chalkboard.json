@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "voidclip:block/chalkboard"
+    },
+    "facing=east": {
+      "model": "voidclip:block/chalkboard",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "voidclip:block/chalkboard",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "voidclip:block/chalkboard",
+      "y": 270
+    }
+  }
+}

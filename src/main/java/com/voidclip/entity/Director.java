@@ -48,7 +48,18 @@ public final class Director {
             case LEVEL_94 -> new Rule(ModEntities.CLOWN, 0.05, 1, 40, 60, 1, false, false);
             case LEVEL_188 -> new Rule(ModEntities.LIBRARIAN, 0.08, 2, 20, 40, 1, false, false);
             case LEVEL_3999 -> new Rule(ModEntities.REDACTED, 0.5, 1, 6, 10, 1, false, false);
-            default -> null; // 324 has nothing. That's the point.
+            case LEVEL_0_2 -> new Rule(ModEntities.BACTERIA, 0.16, 1, 22, 40, 1, false, false);
+            // Someone knocks. It sounds like them. It looks like them.
+            case LEVEL_13 -> new Rule(ModEntities.SKIN_STEALER, 0.07, 1, 18, 34, 1, false, false);
+            case LEVEL_14 -> new Rule(ModEntities.DULLER, 0.08, 2, 24, 44, 1, false, false);
+            case LEVEL_18 -> new Rule(ModEntities.SMILER, 0.12, 2, 18, 36, 1, false, true);
+            case LEVEL_19 -> new Rule(ModEntities.CRAWLER, 0.08, 1, 20, 36, 1, false, false);
+            case LEVEL_20 -> new Rule(ModEntities.HOUND, 0.07, 2, 28, 48, 1, false, false);
+            case LEVEL_52 -> new Rule(ModEntities.LIBRARIAN, 0.07, 1, 22, 40, 1, false, false);
+            case LEVEL_64 -> new Rule(ModEntities.DEATHMOTH, 0.08, 6, 18, 34, 3, false, false);
+            // One more person waiting. They don't look up.
+            case LEVEL_283 -> new Rule(ModEntities.FACELING, 0.15, 2, 10, 24, 1, false, false);
+            default -> null; // 324 has nothing. That's the point. 21 has the announcements.
         };
     }
 

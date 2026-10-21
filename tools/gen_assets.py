@@ -79,111 +79,401 @@ def blotch(img, center, radius, delta, seed):
     return img
 
 
-def block_textures():
-    out = {}
-    # Level 0: the yellow. Faint chevrons, the damp creeping up from the floor.
-    t = base((198, 180, 92), noise=3, seed=1)
-    for y in range(16):
-        for x in range(16):
-            if (x + (y // 2)) % 6 == 0:
-                t[y, x, :3] -= (14, 12, 6)
-            if (x - (y // 2)) % 6 == 0:
-                t[y, x, :3] -= (8, 7, 3)
-    t = blotch(t, (11, 15), 6, (-28, -28, -18), 2)
-    out["yellow_wallpaper"] = t
+# ------------------------------------------------------------------------------- texture helpers (2.0)
+# Every helper wraps around the edges, so a wall of the same block reads as one surface, not a grid.
 
-    t = base((152, 132, 68), noise=11, seed=3)
-    t = blotch(t, (4, 5), 5, (-30, -28, -14), 4)
-    t = blotch(t, (12, 11), 4, (-22, -22, -10), 5)
+def fbm(n, seed, beta=2.0, lo=1):
+    """Tileable 1/f^beta noise in [-1, 1]. Built in frequency space, so it wraps by construction."""
+    r = rng(seed)
+    spec = np.fft.fft2(r.normal(0, 1, (n, n)))
+    fy = np.fft.fftfreq(n)[:, None] * n
+    fx = np.fft.fftfreq(n)[None, :] * n
+    f = np.sqrt(fx ** 2 + fy ** 2)
+    filt = np.where(f >= lo, 1 / np.maximum(f, 1e-6) ** (beta / 2), 0)
+    out = np.real(np.fft.ifft2(spec * filt))
+    return out / (np.max(np.abs(out)) or 1)
+
+
+def wrap_dist(n, cx, cy, sx=1.0, sy=1.0):
+    yy, xx = np.mgrid[0:n, 0:n]
+    dx = np.minimum(np.abs(xx - cx), n - np.abs(xx - cx)) / sx
+    dy = np.minimum(np.abs(yy - cy), n - np.abs(yy - cy)) / sy
+    return np.sqrt(dx ** 2 + dy ** 2)
+
+
+def stain(img, seed, cx, cy, radius, tint=(-34, -38, -44), ring=1.6, sy=1.0):
+    """A water stain: a soft brown pool with a darker tide mark where it dried. Wraps."""
+    n = img.shape[0]
+    d = wrap_dist(n, cx, cy, 1.0, sy) + fbm(n, seed, 1.6) * radius * 0.35
+    inside = np.clip(1 - d / radius, 0, 1) ** 0.7
+    edge = np.exp(-((d - radius * 0.92) / 0.9) ** 2) * ring
+    img[..., :3] += (inside * 0.55 + edge * 0.45)[..., None] * np.array(tint, float)
+    return img
+
+
+def surface(color, seed, grain=4.0, mottle=6.0, beta=2.2, n=16):
+    """Flat colour with fine grain and a slower mottle. The base of every wall, floor and ceiling."""
+    img = np.zeros((n, n, 4), float)
+    img[..., :3] = color
+    img[..., :3] += (rng(seed).normal(0, grain, (n, n)))[..., None]
+    img[..., :3] += (fbm(n, seed + 1, beta) * mottle)[..., None]
+    img[..., 3] = 255
+    return img
+
+
+def pile(img, seed, strength=9.0, tint=(1.0, 0.95, 0.85)):
+    """Carpet fibre: short diagonal tufts, each a little lighter on top than underneath."""
+    n = img.shape[0]
+    r = rng(seed)
+    tuft = r.normal(0, 1, (n, n))
+    tuft = (tuft + np.roll(np.roll(tuft, 1, 0), 1, 1) * 0.6) / 1.6
+    img[..., :3] += (tuft * strength)[..., None] * np.array(tint)
+    return img
+
+
+def grout(img, step, color, width=1, offset=0, shade=None):
+    """Tile joints every `step` pixels, plus an optional per-tile tone so no two tiles match."""
+    n = img.shape[0]
+    if shade is not None:
+        r = rng(int(shade))
+        tiles = r.normal(0, 4, (n // step + 1, n // step + 1))
+        for ty in range(0, n, step):
+            for tx in range(0, n, step):
+                img[ty:ty + step, tx:tx + step, :3] += tiles[ty // step, tx // step]
+    for i in range(offset, n, step):
+        img[i:i + width, :, :3] = color
+        img[:, i:i + width, :3] = color
+    return img
+
+
+def speckle(img, seed, density, colors):
+    r = rng(seed)
+    mask = r.random(img.shape[:2]) < density
+    pick = r.integers(0, len(colors), img.shape[:2])
+    for i, c in enumerate(colors):
+        m = mask & (pick == i)
+        img[m, :3] = np.array(c, float) + r.normal(0, 4, (m.sum(), 1))
+    return img
+
+
+def ceiling(seed, color=(222, 219, 200)):
+    """Acoustic tile in a T-bar grid: pitted, slightly yellowed, the bar catching the light."""
+    t = surface(color, seed, grain=2.5, mottle=4)
+    r = rng(seed + 2)
+    for _ in range(22):  # fissures
+        x, y = r.integers(0, 16, 2)
+        L = r.integers(1, 3)
+        t[y, x:x + L, :3] -= r.uniform(18, 34)
+    t[0, :, :3] = (236, 234, 226)
+    t[:, 0, :3] = (236, 234, 226)
+    t[1, 1:, :3] -= 16  # the bar's shadow on the tile
+    t[1:, 1, :3] -= 12
+    return t
+
+
+def wallpaper0(seed, base=(196, 178, 90)):
+    """Level 0. Narrow vertical stripes and a small repeating motif, too faded to read."""
+    t = surface(base, seed, grain=2.0, mottle=5, beta=2.6)
+    for x in range(16):
+        if x % 4 == 0:
+            t[:, x, :3] += (9, 8, 3)
+        elif x % 4 == 2:
+            t[:, x, :3] -= (7, 7, 4)
+    for y in range(0, 16, 4):
+        for x in (1, 3) if (y // 4) % 2 == 0 else (3, 1):
+            t[y + 1, (x + 4 * (y // 8)) % 16, :3] -= (12, 11, 6)
+            t[y + 2, (x + 8 + 4 * (y // 8)) % 16, :3] -= (12, 11, 6)
+    t[..., :3] += (fbm(16, seed + 9, 1.4) * 3)[..., None]
+    return t
+
+
+def surface_textures(out):
+    # Level 0: the yellow. Stripes you only notice after an hour.
+    out["yellow_wallpaper"] = wallpaper0(1)
+
+    t = surface((150, 130, 66), 3, grain=3, mottle=7)
+    t = pile(t, 4, 10)
+    t = stain(t, 5, 4, 5, 5, tint=(-34, -32, -20), ring=1.0)
+    t = stain(t, 6, 12, 12, 4, tint=(-26, -26, -14), ring=0.8)
     out["wet_carpet"] = t
 
-    t = base((224, 221, 203), noise=3, seed=6)
-    r = rng(7)
-    for _ in range(14):
-        x, y = r.integers(1, 15, 2)
-        t[y, x, :3] -= 40
-    t[0, :, :3] -= 30
-    t[:, 0, :3] -= 30
-    out["ceiling_tile"] = t
+    out["ceiling_tile"] = ceiling(6)
+    t = ceiling(7)
+    t = stain(t, 8, 9, 9, 5.5, tint=(-40, -52, -70), ring=1.8)
+    out["stained_ceiling_tile"] = t
 
-    def panel(inner, frame=(196, 196, 190)):
-        p = base(frame, noise=2, seed=8)
-        p[2:14, 2:14, :3] = inner
-        p[2:14, 7:9, :3] = np.array(inner) * 0.93
-        return p
+    t = ceiling(9, (210, 210, 204))
+    t[3:13, 3:13, :3] = (150, 152, 150)
+    for y in range(4, 13, 2):
+        t[y, 4:12, :3] = (40, 42, 44)  # slots. dark behind them. something moves air through them.
+    t[3, 3:13, :3] += 30
+    t[3:13, 3, :3] += 30
+    out["ceiling_vent"] = t
 
-    out["fluorescent_light"] = panel((255, 255, 246))
-    out["fluorescent_light_off"] = panel((118, 118, 114))
-    out["emergency_light"] = panel((255, 52, 40), frame=(60, 20, 18))
-    out["emergency_light_off"] = panel((70, 16, 14), frame=(60, 20, 18))
+    t = wallpaper0(10, base=(170, 150, 76))
+    for x, L in ((2, 15), (7, 9), (11, 16), (14, 6)):  # drips running down from the ceiling
+        for y in range(16):
+            if (y - 0) < L:
+                t[y, x, :3] -= (26 + (L - y), 28 + (L - y), 26)
+    t = stain(t, 11, 8, 3, 6, tint=(-40, -40, -30), ring=1.3)
+    t = speckle(t, 12, 0.03, [(52, 58, 34), (38, 40, 28)])  # mould
+    out["stained_wallpaper"] = t
 
-    out["backrooms_concrete"] = blotch(base((138, 136, 130), noise=8, seed=9), (5, 9), 4, (-12, -12, -12), 10)
-    out["dark_concrete"] = base((52, 50, 47), noise=6, seed=11)
-    t = base((118, 116, 110), noise=7, seed=12)
-    t[7:9, :, :3] = (170, 150, 60)
+    t = surface((92, 80, 46), 13, grain=3, mottle=10)
+    t = pile(t, 14, 9)
+    t = stain(t, 15, 6, 10, 6, tint=(-38, -36, -22), ring=1.4)
+    t = speckle(t, 16, 0.06, [(24, 26, 18), (40, 44, 26)])
+    out["rotten_carpet"] = t
+
+    def concrete(color, seed, cracks=2):
+        c = surface(color, seed, grain=5, mottle=9, beta=1.8)
+        c = speckle(c, seed + 1, 0.04, [tuple(np.array(color) - 30), tuple(np.array(color) + 14)])
+        r = rng(seed + 2)
+        for _ in range(cracks):
+            x, y = r.uniform(0, 16, 2)
+            a = r.uniform(0, np.pi * 2)
+            for _ in range(int(r.integers(5, 11))):
+                c[int(y) % 16, int(x) % 16, :3] -= 22
+                a += r.normal(0, 0.5)
+                x += np.cos(a)
+                y += np.sin(a)
+        return c
+
+    out["backrooms_concrete"] = concrete((136, 134, 128), 20)
+    out["dark_concrete"] = concrete((54, 52, 49), 21, 3)
+    t = concrete((124, 122, 116), 22, 1)
+    t[7:9, :, :3] = (176, 152, 58)
+    t[7:9, :, :3] += rng(23).normal(0, 6, (2, 16, 1))
     out["warehouse_floor"] = t
+    t = concrete((132, 130, 124), 24, 1)
+    t[:, 6:10, :3] = (198, 168, 52)  # paint, scuffed by tyres that were never here
+    t[:, 6:10, :3] += (fbm(16, 25, 1.2)[:, 6:10] * 14)[..., None]
+    out["parking_line"] = t
 
-    t = base((90, 97, 101), noise=4, seed=13)
+    t = surface((90, 97, 101), 26, grain=2, mottle=5)
     t[:, 0, :3] -= 25
     t[0, :, :3] -= 25
     t[:, 15, :3] += 12
     t[15, :, :3] += 12
     for x, y in ((2, 2), (13, 2), (2, 13), (13, 13)):
         t[y, x, :3] = (160, 165, 168)
+        t[y + 1, x, :3] = (60, 64, 66)
+    r = rng(27)
+    for _ in range(4):  # scratches
+        x, y = r.integers(3, 13, 2)
+        t[y, x:x + int(r.integers(2, 5)), :3] += 16
     out["industrial_panel"] = t
 
-    t = base((236, 236, 230), noise=2, seed=14)
-    for i in range(0, 16, 4):
-        t[i, :, :3] = (196, 196, 190)
-        t[:, i, :3] = (196, 196, 190)
+    t = surface((236, 236, 230), 28, grain=1.5, mottle=3)
+    t = grout(t, 4, (186, 184, 172), shade=29)
     out["ceramic_tile"] = t
-
-    t = base((168, 214, 226), noise=3, seed=15)
-    for i in range(0, 16, 2):
-        t[i, :, :3] = (226, 236, 238)
-        t[:, i, :3] = (226, 236, 238)
+    t = surface((160, 208, 222), 30, grain=2, mottle=4)
+    t = grout(t, 2, (220, 232, 234), shade=31)
     out["pool_tile"] = t
 
-    t = base((118, 24, 30), noise=5, seed=16)
+    t = surface((112, 22, 30), 32, grain=2, mottle=6)
+    t = pile(t, 33, 6)
     for y in range(16):
         for x in range(16):
-            if abs((x % 8) - 4) + abs((y % 8) - 4) == 3:
-                t[y, x, :3] = (178, 140, 62)
+            d = abs((x % 8) - 4) + abs((y % 8) - 4)
+            if d == 3:
+                t[y, x, :3] = (172, 134, 60)
+            elif d == 0:
+                t[y, x, :3] = (150, 112, 50)
     out["hotel_carpet"] = t
 
-    t = base((194, 174, 140), noise=3, seed=17)
+    t = surface((192, 172, 138), 34, grain=1.5, mottle=4)
     for y in range(16):
         for x in range(16):
             d = abs((x % 8) - 4) + abs(((y + 4) % 8) - 4)
             if d in (2, 3):
-                t[y, x, :3] += 12
+                t[y, x, :3] += 11
+            if d == 0:
+                t[y, x, :3] -= 10
     out["hotel_wallpaper"] = t
 
-    t = base((84, 91, 104), noise=9, seed=18)
+    t = surface((80, 88, 102), 35, grain=3, mottle=5)
+    t = speckle(t, 36, 0.18, [(62, 68, 80), (104, 110, 122), (70, 86, 96)])
     out["office_carpet"] = t
-    out["office_wall"] = base((206, 206, 199), noise=3, seed=19)
+    out["office_wall"] = surface((206, 205, 197), 37, grain=1.5, mottle=3, beta=1.2)
 
     t = np.zeros((16, 16, 4), float)
     t[..., 3] = 255
     for x in range(16):
-        t[:, x, :3] = (204, 30, 34) if (x // 4) % 2 == 0 else (236, 230, 220)
-    t[..., :3] += rng(20).normal(0, 4, (16, 16, 1))
+        t[:, x, :3] = (196, 30, 34) if (x // 4) % 2 == 0 else (230, 224, 212)
+    t[..., :3] += rng(38).normal(0, 4, (16, 16, 1))
+    t[::2, :, :3] -= 6  # canvas weave
+    t = stain(t, 39, 8, 14, 5, tint=(-30, -34, -40), ring=1.0)
     out["carnival_stripe"] = t
 
-    out["substrate"] = base((7, 7, 8), noise=2, seed=21)
+    out["substrate"] = surface((7, 7, 8), 40, grain=1.5, mottle=1.5)
 
-    t = base((112, 116, 118), noise=3, seed=22)
+    # 2.0 levels
+    t = surface((172, 182, 150), 41, grain=1.5, mottle=5)  # level 13: sage, yellowed by cigarettes that were never smoked
+    for x in range(0, 16, 4):
+        t[:, x, :3] -= (14, 12, 12)
+    for y in range(2, 16, 8):
+        t[y, 2, :3] = (190, 120, 110)
+        t[y + 4, 10, :3] = (190, 120, 110)
+    t[..., :3] += (fbm(16, 42, 2.4) * 5)[..., None] * np.array([1, 1, 0.6])
+    out["apartment_wallpaper"] = t
+
+    t = surface((96, 54, 44), 43, grain=2, mottle=6)
+    t = pile(t, 44, 8)
+    t = speckle(t, 45, 0.08, [(70, 40, 34), (120, 76, 58)])
+    out["apartment_carpet"] = t
+
+    t = surface((222, 220, 210), 46, grain=1.5, mottle=3)
+    t[0:8, 8:16, :3] = (168, 166, 158)
+    t[8:16, 0:8, :3] = (168, 166, 158)
+    t[..., :3] += (fbm(16, 47, 1.6) * 6)[..., None]
+    r = rng(48)
+    for _ in range(3):  # scuffs
+        x, y = r.integers(0, 16, 2)
+        t[y, x:x + 3, :3] -= 30
+    out["linoleum"] = t
+
+    out["hospital_wall"] = surface((186, 206, 186), 49, grain=1.5, mottle=4, beta=1.4)
+
+    t = surface((150, 178, 204), 50, grain=1.5, mottle=5)  # level 18: night-blue, with stars that don't line up
+    for (x, y) in ((3, 2), (11, 6), (6, 11), (14, 13)):
+        t[y, x, :3] = (236, 228, 170)
+        for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+            t[(y + dy) % 16, (x + dx) % 16, :3] = (208, 204, 170)
+    t[8:10, 1:5, :3] = (220, 224, 230)  # a cloud
+    t[7, 2:4, :3] = (220, 224, 230)
+    out["nursery_wallpaper"] = t
+
+    t = surface((40, 58, 120), 51, grain=2, mottle=6)
+    t = pile(t, 52, 7)
+    t = speckle(t, 53, 0.05, [(190, 50, 46), (220, 190, 60), (60, 150, 70)])
+    out["playroom_carpet"] = t
+
+    t = surface((176, 136, 88), 54, grain=2, mottle=5)
+    for y in range(0, 16, 2):
+        t[y, :, :3] -= 6  # corrugation
+    t[:, 0, :3] -= 26
+    t[0, :, :3] -= 26
+    t[:, 6:10, :3] = (198, 168, 120)  # tape
+    t[:, 6, :3] -= 10
+    t = stain(t, 55, 12, 12, 3, tint=(-30, -30, -26), ring=0.8)
+    out["cardboard_box"] = t
+
+    t = surface((34, 46, 84), 56, grain=2, mottle=5)
+    t = pile(t, 57, 6)
+    for y in range(16):
+        for x in range(16):
+            if (x + 2 * y) % 8 == 0 and (x // 4 + y // 4) % 2 == 0:
+                t[y, x, :3] = (62, 150, 158)
+            elif (x - y) % 8 == 4 and (y % 4 == 1):
+                t[y, x, :3] = (190, 120, 52)
+    out["terminal_carpet"] = t
+
+    t = surface((214, 200, 172), 58, grain=1.5, mottle=4)
+    t = grout(t, 8, (168, 152, 126), shade=59)
+    t[2:4, 2:6, :3] += 10  # the polish catches a light that isn't there
+    t[10:12, 10:14, :3] += 10
+    out["mall_tile"] = t
+
+    out["waiting_room_wall"] = surface((200, 192, 170), 60, grain=1.5, mottle=3, beta=1.4)
+
+    # Locker: a door with louvres and a latch.
+    t = surface((96, 112, 124), 61, grain=2, mottle=4)
+    t[:, 0, :3] -= 30
+    t[:, 15, :3] -= 30
+    for y in range(2, 6):
+        t[y, 4:12, :3] = (36, 40, 46) if y % 2 == 0 else (120, 136, 150)
+    t[9:12, 12:14, :3] = (170, 176, 180)
+    t[14, 2:14, :3] -= 20
+    out["locker_front"] = t
+    out["locker_side"] = surface((90, 104, 116), 62, grain=2, mottle=4)
+
+    t = surface((36, 64, 46), 63, grain=2, mottle=5)
+    r = rng(64)
+    for _ in range(5):  # erased writing
+        y = int(r.integers(3, 12))
+        x = int(r.integers(2, 8))
+        t[y, x:x + int(r.integers(3, 7)), :3] += 22
+    t[0, :, :3] = (110, 80, 48)
+    t[15, :, :3] = (110, 80, 48)
+    t[14, 3:6, :3] = (230, 230, 220)  # a stub of chalk
+    out["chalkboard_front"] = t
+    out["chalkboard_side"] = surface((110, 80, 48), 65, grain=3, mottle=5)
+
+    # Fixtures: only the 2..14 square is ever seen.
+    t = surface((226, 220, 200), 66, grain=1, mottle=2)
+    t[2, 2:14, :3] -= 18
+    t[2:14, 2, :3] -= 18
+    for y0 in (4, 9):
+        t[y0:y0 + 2, 6, :3] = (24, 22, 20)
+        t[y0:y0 + 2, 9, :3] = (24, 22, 20)
+        t[y0 + 2, 7:9, :3] = (40, 38, 34)
+    t[7, 7:9, :3] = (150, 146, 130)  # the screw
+    out["outlet"] = t
+
+    t = surface((182, 182, 176), 67, grain=1.5, mottle=3)
+    for y in range(3, 13):
+        if y % 2 == 1:
+            t[y, 3:13, :3] = (30, 30, 32)
+    t[2, 2:14, :3] += 20
+    t = stain(t, 68, 8, 12, 4, tint=(-30, -30, -26), ring=0.6)
+    out["wall_vent"] = t
+
+    t = np.zeros((16, 16, 4), float)
+    t[..., 3] = 255
+    t[..., :3] = (14, 70, 30)
+    exit_letters = {
+        "E": ["111", "100", "110", "100", "111"],
+        "X": ["101", "101", "010", "101", "101"],
+        "I": ["1", "1", "1", "1", "1"],
+        "T": ["111", "010", "010", "010", "010"],
+    }
+    x0 = 2
+    for ch in "EXIT":
+        glyph = exit_letters[ch]
+        for gy, row in enumerate(glyph):
+            for gx, bit in enumerate(row):
+                if bit == "1":
+                    t[6 + gy, x0 + gx, :3] = (170, 255, 180)
+        x0 += len(glyph[0]) + 1
+    t[5, 1:15, :3] = (40, 120, 60)
+    t[11, 1:15, :3] = (40, 120, 60)
+    out["exit_sign"] = t
+
+    # Fluorescent troffer: two tubes behind a prismatic diffuser.
+    def troffer(tube, diffuser, frame=(200, 200, 194)):
+        p = surface(frame, 69, grain=1, mottle=1)
+        p[2:14, 2:14, :3] = diffuser
+        for x in (5, 6, 9, 10):
+            p[2:14, x, :3] = tube
+        p[2:14, 2:14, :3] += ((np.indices((12, 12)).sum(0) % 2) * 6)[..., None]  # prism texture
+        p[2, 2:14, :3] -= 18
+        p[2:14, 2, :3] -= 18
+        return p
+
+    out["fluorescent_light"] = troffer((255, 255, 250), (238, 238, 226))
+    out["fluorescent_light_off"] = troffer((128, 128, 122), (104, 104, 98))
+    out["emergency_light"] = troffer((255, 70, 54), (220, 40, 32), frame=(60, 20, 18))
+    out["emergency_light_off"] = troffer((70, 16, 14), (56, 14, 12), frame=(60, 20, 18))
+
+    t = surface((112, 116, 118), 70, grain=2, mottle=3)
     for x in range(16):
         shade = 1.0 - abs(x - 6) / 14
         t[:, x, :3] *= 0.75 + 0.4 * shade
     t[3, :, :3] -= 20
     t[12, :, :3] -= 20
+    t = stain(t, 71, 4, 8, 3, tint=(-10, -26, -40), ring=0.8)  # rust
     out["pipe_side"] = t
-    t = base((70, 72, 74), noise=3, seed=23)
+    t = surface((70, 72, 74), 72, grain=2, mottle=2)
     yy, xx = np.mgrid[0:16, 0:16]
     rr = np.sqrt((xx - 7.5) ** 2 + (yy - 7.5) ** 2)
     t[(rr > 4) & (rr < 7.5)] = (120, 124, 126, 255)
     out["pipe_end"] = t
+
+
+def block_textures():
+    out = {}
+    surface_textures(out)
 
     beige = (196, 186, 160)
     t = base(beige, noise=3, seed=24)
@@ -606,6 +896,7 @@ def sounds():
     save("exit_door", creak + clunk, 0.8)
 
 
+
 SOUND_NAMES = ["ambient_hum", "distant_hum", "light_buzz", "noclip_glitch", "noclip_thud", "noclip_standup",
                "ui_rustle", "fizzle", "bacteria_ambient", "bacteria_grab", "bacteria_rip", "heartbeat",
                "smiler_vanish", "crawler_scrape", "hound_growl", "moth_flutter", "phantom_whisper", "clown_music",
@@ -627,9 +918,15 @@ SUBTITLES = {
 
 SIMPLE = ["yellow_wallpaper", "wet_carpet", "ceiling_tile", "backrooms_concrete", "dark_concrete", "warehouse_floor",
           "industrial_panel", "ceramic_tile", "pool_tile", "hotel_carpet", "hotel_wallpaper", "office_carpet",
-          "office_wall", "carnival_stripe", "substrate"]
+          "office_wall", "carnival_stripe",
+          "stained_ceiling_tile", "ceiling_vent", "stained_wallpaper", "rotten_carpet", "apartment_wallpaper",
+          "apartment_carpet", "linoleum", "hospital_wall", "nursery_wallpaper", "playroom_carpet", "cardboard_box",
+          "parking_line", "terminal_carpet", "mall_tile", "waiting_room_wall",
+          "substrate"]  # substrate last: it has no loot table
 LIGHTS = ["fluorescent_light", "emergency_light"]
-FACING = ["dead_computer", "console"]
+FACING = ["dead_computer", "console", "locker", "chalkboard"]
+# Thin plates on a wall: (name, [x0, y0, x1, y1] of the plate as seen from the front)
+FIXTURES = [("outlet", [5, 3, 11, 13]), ("wall_vent", [2, 2, 14, 14]), ("exit_sign", [1, 5, 15, 11])]
 DOORS = ["hotel_door", "exit_door", "hub_door"]
 EGGS = ["bacteria", "smiler", "crawler", "skin_stealer", "duller", "hound", "deathmoth", "void_phantom", "faceling",
         "thing_on_nine", "pool_creature", "clown", "librarian", "redacted"]
@@ -641,6 +938,10 @@ LEVELS = [  # (biome, fog colour) in BackroomsLevel order
     ("level_10", 0x05060A), ("level_11", 0x3B3D40), ("level_37", 0xD8CE8E), ("level_94", 0x0E0807),
     ("level_188", 0x2B2015), ("level_324", 0xE6E2C6), ("level_999", 0x020A04), ("level_3999", 0xB8A659),
     ("level_end", 0x1A0000), ("hub", 0x6B6658),
+    # 2.0, appended (they live on negative X)
+    ("level_0_2", 0x5E5228), ("level_13", 0x5C5440), ("level_14", 0x9AA89A), ("level_18", 0x2A2638),
+    ("level_19", 0x231A12), ("level_20", 0x2E2516), ("level_21", 0x0C1018), ("level_52", 0x8C8670),
+    ("level_64", 0x5E564A), ("level_283", 0x77735F),
 ]
 
 
@@ -667,7 +968,7 @@ def models():
     write_json({"parent": b("pipe")}, im, "pipe.json")
     for n in FACING:
         write_json({"variants": {f"facing={f}": {"model": b(n), "y": r} if r else {"model": b(n)} for f, r in ROT.items()}}, bs, n + ".json")
-        top = b("dead_computer_top") if n == "dead_computer" else b("console_side")
+        top = b("dead_computer_top") if n == "dead_computer" else b(n + "_side")
         write_json({"parent": "minecraft:block/orientable",
                     "textures": {"front": b(n + "_front"), "side": b(n + "_side"), "top": top}}, bm, n + ".json")
         write_json({"parent": b(n)}, im, n + ".json")
@@ -684,6 +985,20 @@ def models():
                 variants[f"facing={f},half={half}"] = v
         write_json({"variants": variants}, bs, n + ".json")
         write_json({"parent": "minecraft:item/generated", "textures": {"layer0": b(f"{n}_upper")}}, im, n + ".json")
+    for n, (x0, y0, x1, y1) in FIXTURES:
+        # Facing north means the wall is to the south, so the plate sits against z=16.
+        uv = [16 - x1, 16 - y1, 16 - x0, 16 - y0]
+        side = {"texture": "#plate", "uv": [x0, y0, x0 + 1, y1]}
+        write_json({"parent": "minecraft:block/block", "textures": {"plate": b(n), "particle": b(n)},
+                    "elements": [{"from": [x0, y0, 15], "to": [x1, y1, 16],
+                                  "faces": {"north": {"texture": "#plate", "uv": uv},
+                                            "south": {"texture": "#plate", "uv": uv, "cullface": "south"},
+                                            "east": side, "west": side,
+                                            "up": {"texture": "#plate", "uv": [x0, y0, x1, y0 + 1]},
+                                            "down": {"texture": "#plate", "uv": [x0, y1 - 1, x1, y1]}}}]},
+                   bm, n + ".json")
+        write_json({"variants": {f"facing={f}": {"model": b(n), "y": r} if r else {"model": b(n)} for f, r in ROT.items()}}, bs, n + ".json")
+        write_json({"parent": "minecraft:item/generated", "textures": {"layer0": b(n)}}, im, n + ".json")
     write_json({"variants": {"": {"model": b("bacteria_growth")}}}, bs, "bacteria_growth.json")
     write_json({"parent": "minecraft:block/carpet", "render_type": "minecraft:cutout",
                 "textures": {"wool": b("bacteria_growth"), "particle": b("bacteria_growth")}}, bm, "bacteria_growth.json")
@@ -692,7 +1007,7 @@ def models():
         write_json({"parent": "minecraft:item/template_spawn_egg"}, im, e + "_spawn_egg.json")
 
     loot = os.path.join(DATA, "loot_table", "blocks")
-    for n in SIMPLE[:-1] + LIGHTS + FACING + ["pipe"]:
+    for n in SIMPLE[:-1] + LIGHTS + FACING + [f for f, _ in FIXTURES] + ["pipe"]:
         write_json({"type": "minecraft:block", "pools": [{"rolls": 1, "bonus_rolls": 0,
                     "entries": [{"type": "minecraft:item", "name": f"{NS}:{n}"}],
                     "conditions": [{"condition": "minecraft:survives_explosion"}]}]}, loot, n + ".json")
@@ -719,6 +1034,12 @@ def lang():
         "fluorescent_light": "Fluorescent Light", "emergency_light": "Emergency Light", "pipe": "Pipe",
         "dead_computer": "Dead Computer", "console": "Console", "hotel_door": "Hotel Door", "exit_door": "Exit Door",
         "hub_door": "Hub Door", "bacteria_growth": "Black Growth",
+        "stained_ceiling_tile": "Stained Ceiling Tile", "ceiling_vent": "Ceiling Vent", "stained_wallpaper": "Stained Wallpaper",
+        "rotten_carpet": "Rotten Carpet", "apartment_wallpaper": "Apartment Wallpaper", "apartment_carpet": "Apartment Carpet",
+        "linoleum": "Linoleum", "hospital_wall": "Ward Wall", "nursery_wallpaper": "Nursery Wallpaper",
+        "playroom_carpet": "Playroom Carpet", "cardboard_box": "Cardboard Box", "parking_line": "Parking Line",
+        "terminal_carpet": "Terminal Carpet", "mall_tile": "Mall Tile", "waiting_room_wall": "Waiting Room Wall",
+        "locker": "Locker", "chalkboard": "Chalkboard", "outlet": "Outlet", "wall_vent": "Wall Vent", "exit_sign": "Exit Sign",
     }
     for k, v in names.items():
         L[f"block.{NS}.{k}"] = v

@@ -31,11 +31,7 @@ public final class BackroomsTeleporter {
         }
         RandomSource r = player.getRandom();
         int x = level.bandCenter() + r.nextInt(BackroomsLevel.BAND / 2) - BackroomsLevel.BAND / 4;
-        int z = r.nextInt(400_000) - 200_000;
-        if (level == BackroomsLevel.LEVEL_END) {
-            // One 5-wide corridor every 64 blocks of solid concrete: land in it, not in the wall.
-            z = Math.floorDiv(z, 64) * 64 + 3;
-        }
+        int z = LevelGenerators.landingZ(level, r.nextInt(400_000) - 200_000);
         BlockPos spot = findSpot(backrooms, x, z);
         player.teleportTo(backrooms, spot.getX() + 0.5, spot.getY(), spot.getZ() + 0.5, r.nextFloat() * 360f, 0f);
         arrived(player, level);

@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "voidclip:block/outlet"
+    },
+    "facing=east": {
+      "model": "voidclip:block/outlet",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "voidclip:block/outlet",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "voidclip:block/outlet",
+      "y": 270
+    }
+  }
+}

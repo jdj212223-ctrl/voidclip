@@ -26,6 +26,12 @@ public final class LevelGenerators {
 
     private LevelGenerators() {}
 
+    /** Where along Z an arrival should aim, so the teleporter's 24-block search can't miss the level's only open space. */
+    public static int landingZ(BackroomsLevel level, int z) {
+        // Level !: one 5-wide corridor every 64 blocks of solid concrete. Land in it, not in the wall.
+        return level == BackroomsLevel.LEVEL_END ? Math.floorDiv(z, 64) * 64 + 3 : z;
+    }
+
     public static void generate(ChunkAccess chunk, long seed) {
         G g = new G(chunk, seed);
         int x0 = chunk.getPos().getMinBlockX();
@@ -65,6 +71,16 @@ public final class LevelGenerators {
             case LEVEL_3999 -> g.maze(S.L3999, wx, wz);
             case LEVEL_END -> corridor(g, wx, wz);
             case HUB -> hub(g, wx, wz);
+            case LEVEL_0_2 -> renewed(g, wx, wz);
+            case LEVEL_13 -> apartments(g, wx, wz);
+            case LEVEL_14 -> hospital(g, wx, wz);
+            case LEVEL_18 -> nursery(g, wx, wz);
+            case LEVEL_19 -> attic(g, wx, wz);
+            case LEVEL_20 -> parking(g, wx, wz);
+            case LEVEL_21 -> terminal(g, wx, wz);
+            case LEVEL_52 -> school(g, wx, wz);
+            case LEVEL_64 -> mall(g, wx, wz);
+            case LEVEL_283 -> waitingRooms(g, wx, wz);
         }
     }
 
@@ -356,16 +372,362 @@ public final class LevelGenerators {
         g.shell(wx, wz, h, P.CONCRETE, P.CONCRETE, P.CEILING);
         if (wall && !gap) {
             g.column(wx, wz, h, P.WALLPAPER);
-            if (oz == 0 && ox >= 2 && ox <= 38 && (ox - 2) % 2 == 0) {
-                int i = (ox - 2) / 2;
+            // Nineteen doors on the north wall, the rest facing them from the south. None of them are labelled.
+            if ((oz == 0 || oz == 39) && ox >= 2 && ox <= 38 && (ox - 2) % 2 == 0) {
+                int i = (ox - 2) / 2 + (oz == 39 ? 19 : 0);
                 if (i < BackroomsLevel.CHAIN.size()) {
                     BlockState door = P.HUB_DOOR.setValue(HubDoorBlock.LEVEL, BackroomsLevel.CHAIN.get(i).ordinal());
-                    g.door(wx, wz, door, Direction.SOUTH);
+                    g.door(wx, wz, door, oz == 0 ? Direction.SOUTH : Direction.NORTH);
                 }
             }
             return;
         }
         if (!wall && ox % 5 == 2 && oz % 5 == 2) g.set(wx, FLOOR + h + 1, wz, g.light(P.LIGHT, false));
+    }
+
+    // ---------------------------------------------------------------- level 0.2: renewed torment
+
+    private static void renewed(G g, int wx, int wz) {
+        Cell c = g.maze(S.L02, wx, wz);
+        int h = S.L02.h;
+        if (c.wall) {
+            // Strips of the old yellow left between the stains.
+            if (g.r(wx, wz, 2001) < 0.35) g.column(wx, wz, h, P.WALLPAPER);
+            return;
+        }
+        // Tiles missing from the ceiling. Nothing up there but more dark.
+        if (g.r(wx, wz, 2002) < 0.04) g.set(wx, FLOOR + h + 1, wz, Blocks.AIR.defaultBlockState());
+    }
+
+    // ---------------------------------------------------------------- level 13: the infinite apartments
+
+    private static void apartments(G g, int wx, int wz) {
+        int h = BackroomsLevel.LEVEL_13.height();
+        int oz = Math.floorMod(wz, 26), ox = Math.floorMod(wx, 8);
+        int row = Math.floorDiv(wz, 26), unit = Math.floorDiv(wx, 8);
+        boolean cross = Math.floorMod(wx, 160) <= 2; // a stairwell-wide cut every so often, so the rows connect
+        boolean corridor = (oz >= 12 && oz <= 14) || (cross && oz != 0);
+        g.shell(wx, wz, h, P.APARTMENT_CARPET, P.CONCRETE, P.CEILING);
+        if (corridor) {
+            if (oz == 13 && Math.floorMod(wx, 6) == 3) g.set(wx, FLOOR + h + 1, wz, g.light(P.LIGHT, g.r(wx, wz, 1301) < 0.15));
+            return;
+        }
+        boolean front = oz == 11 || oz == 15;
+        if (oz == 0 || front || ox == 0) {
+            g.column(wx, wz, h, P.APARTMENT_WALLPAPER);
+            if (front && ox == 4) {
+                Direction facing = oz == 11 ? Direction.SOUTH : Direction.NORTH;
+                int side = oz == 11 ? 0 : 1;
+                double v = g.r(unit, row * 2 + side, 1302);
+                if (v < 0.22) {
+                    // Someone left this one open. It is the same apartment as all the others.
+                    g.fill(wx, wz, FLOOR + 1, FLOOR + 2, Blocks.AIR.defaultBlockState());
+                } else {
+                    g.door(wx, wz, v < 0.22 + 1 / 400.0 ? P.EXIT : v < 0.22 + 1 / 400.0 + 1 / 350.0 ? P.HUB_DOOR : P.HOTEL_DOOR, facing);
+                }
+            }
+            if (oz == 0 && ox >= 3 && ox <= 5) g.fill(wx, wz, FLOOR + 2, FLOOR + 3, Blocks.BLACK_STAINED_GLASS.defaultBlockState());
+            return;
+        }
+        // Inside a unit: a counter, a dead television, one light that mostly doesn't work.
+        int depth = oz < 11 ? 11 - oz : oz - 15; // 1 at the door, 10 at the back
+        int side = oz < 11 ? 0 : 1;
+        if (depth == 9 && ox >= 1 && ox <= 3) {
+            g.set(wx, FLOOR + 1, wz, Blocks.SMOOTH_QUARTZ.defaultBlockState());
+            if (ox == 2) g.set(wx, FLOOR + 2, wz, Blocks.IRON_TRAPDOOR.defaultBlockState()); // the sink
+        } else if (depth == 6 && ox == 6) {
+            g.set(wx, FLOOR + 1, wz, P.COMPUTER.setValue(HorizontalDirectionalBlock.FACING, Direction.WEST));
+        } else if (depth == 5 && ox == 4 && g.r(unit, row * 2 + side, 1303) < 0.3) {
+            g.set(wx, FLOOR + h + 1, wz, g.light(P.LIGHT, true));
+        }
+    }
+
+    // ---------------------------------------------------------------- level 14: the ward
+
+    private static void hospital(G g, int wx, int wz) {
+        Cell c = g.maze(S.L14, wx, wz);
+        if (c.wall || c.kind != 0) return;
+        double kind = g.r(c.cx, c.cz, 1401);
+        int ox = c.ox, oz = c.oz;
+        if (kind < 0.45) {
+            // Gurneys, made up, empty. A curtain rail between them.
+            if ((oz == 3 || oz == 7) && ox >= 2 && ox <= 4) {
+                g.set(wx, FLOOR + 1, wz, Blocks.SMOOTH_QUARTZ_SLAB.defaultBlockState());
+                g.set(wx, FLOOR + 2, wz, Blocks.WHITE_CARPET.defaultBlockState());
+            } else if (oz == 5 && ox >= 1 && ox <= 5) {
+                g.fill(wx, wz, FLOOR + 1, FLOOR + 3, Blocks.WHITE_STAINED_GLASS_PANE.defaultBlockState());
+            }
+        } else if (kind < 0.6 && ox == 7 && oz >= 2 && oz <= 8 && oz % 3 == 2) {
+            g.fill(wx, wz, FLOOR + 1, FLOOR + 2, Blocks.IRON_BARS.defaultBlockState()); // drip stands
+        }
+    }
+
+    // ---------------------------------------------------------------- level 18: childhood memories
+
+    private static void nursery(G g, int wx, int wz) {
+        int h = BackroomsLevel.LEVEL_18.height();
+        int t = 40;
+        int ox = Math.floorMod(wx, t), oz = Math.floorMod(wz, t);
+        int tx = Math.floorDiv(wx, t), tz = Math.floorDiv(wz, t);
+        g.shell(wx, wz, h, P.PLAYROOM_CARPET, P.CONCRETE, P.CEILING);
+        boolean wallX = ox <= 1, wallZ = oz <= 1;
+        boolean doorX = oz >= 16 && oz <= 23, doorZ = ox >= 16 && ox <= 23;
+        if ((wallX && !doorX) || (wallZ && !doorZ)) {
+            g.column(wx, wz, h, P.NURSERY_WALLPAPER);
+            // A normal door. At the bottom of a wall built for something much bigger than you.
+            if (oz == 1 && ox == 30) {
+                double v = g.r(tx, tz, 1801);
+                g.door(wx, wz, v < 1 / 25.0 ? P.EXIT : v < 1 / 25.0 + 1 / 20.0 ? P.HUB_DOOR : P.HOTEL_DOOR, Direction.SOUTH);
+            }
+            if (oz == 1 && ox == 8) g.set(wx, FLOOR + 1, wz, P.NURSERY_WALLPAPER);
+            return;
+        }
+        if ((wallX && doorX) || (wallZ && doorZ)) {
+            // Doorways the height of the room.
+            return;
+        }
+        if (oz == 2 && ox == 8) g.set(wx, FLOOR + 1, wz, P.OUTLET.setValue(HorizontalDirectionalBlock.FACING, Direction.SOUTH));
+        double kind = g.r(tx, tz, 1802);
+        if (kind < 0.45) {
+            // The table. You fit underneath it standing up.
+            boolean leg = (ox == 8 || ox == 9 || ox == 30 || ox == 31) && (oz == 10 || oz == 11 || oz == 28 || oz == 29);
+            if (leg) g.fill(wx, wz, FLOOR + 1, FLOOR + 6, Blocks.OAK_LOG.defaultBlockState());
+            if (ox >= 7 && ox <= 32 && oz >= 9 && oz <= 30) g.set(wx, FLOOR + 7, wz, Blocks.OAK_PLANKS.defaultBlockState());
+        } else if (kind < 0.8) {
+            // Building blocks, each taller than you, left where they fell.
+            int[][] blocks = {{6, 6}, {26, 8}, {12, 26}, {28, 28}};
+            BlockState[] colours = {Blocks.RED_CONCRETE.defaultBlockState(), Blocks.BLUE_CONCRETE.defaultBlockState(),
+                    Blocks.YELLOW_CONCRETE.defaultBlockState(), Blocks.GREEN_CONCRETE.defaultBlockState()};
+            for (int i = 0; i < blocks.length; i++) {
+                if (g.r(tx * 4 + i, tz, 1803) < 0.4) continue;
+                int bx = blocks[i][0], bz = blocks[i][1];
+                if (ox >= bx && ox < bx + 4 && oz >= bz && oz < bz + 4) {
+                    g.fill(wx, wz, FLOOR + 1, FLOOR + 4, colours[(i + tx + tz) & 3]);
+                    // Stacked on the last one, sometimes.
+                    if (i == 3 && g.r(tx, tz, 1804) < 0.5 && ox >= bx + 1 && ox < bx + 3 && oz >= bz + 1 && oz < bz + 3) {
+                        g.fill(wx, wz, FLOOR + 5, FLOOR + 6, colours[(i + tx + tz + 1) & 3]);
+                    }
+                }
+            }
+        }
+        // One nightlight per room. It is very far up.
+        if (ox == 20 && oz == 20 && g.r(tx, tz, 1805) < 0.7) g.set(wx, FLOOR + h + 1, wz, g.light(P.LIGHT, g.r(tx, tz, 1806) < 0.4));
+    }
+
+    // ---------------------------------------------------------------- level 19: the attic
+
+    private static void attic(G g, int wx, int wz) {
+        int h = BackroomsLevel.LEVEL_19.height();
+        int oz = Math.floorMod(wz, 20), ox = Math.floorMod(wx, 12);
+        int tx = Math.floorDiv(wx, 12), tz = Math.floorDiv(wz, 20);
+        int d = Math.abs(oz - 10);
+        int roof = Math.max(2, h - d / 2); // a gable, again and again
+        g.shell(wx, wz, h, Blocks.SPRUCE_PLANKS.defaultBlockState(), P.CONCRETE, Blocks.DARK_OAK_PLANKS.defaultBlockState());
+        if (roof < h) g.fill(wx, wz, FLOOR + roof + 1, FLOOR + h, Blocks.DARK_OAK_PLANKS.defaultBlockState());
+        if (Math.floorMod(wx, 4) == 0) g.set(wx, FLOOR, wz, Blocks.STRIPPED_SPRUCE_LOG.defaultBlockState()); // joists
+        if (ox == 0 && roof >= 6) g.set(wx, FLOOR + 5, wz, Blocks.DARK_OAK_LOG.defaultBlockState().setValue(RotatedPillarBlock.AXIS, Direction.Axis.Z));
+        if (d >= 8 && g.r(wx, wz, 1901) < 0.06) g.set(wx, FLOOR + roof, wz, Blocks.COBWEB.defaultBlockState());
+        double boxes = g.r(tx, tz, 1902);
+        if (boxes < 0.55 && ox >= 3 && ox <= 7 && d >= 4 && d <= 7) {
+            int stack = 1 + (int) (g.r(wx, wz, 1903) * Math.min(3, roof - 1));
+            if (g.r(wx, wz, 1904) < 0.7) g.fill(wx, wz, FLOOR + 1, FLOOR + stack, P.BOX);
+        } else if (boxes > 0.85 && ox == 6 && oz == 13) {
+            g.set(wx, FLOOR + 1, wz, Blocks.CHEST.defaultBlockState()); // empty. you checked.
+        }
+        if (ox == 6 && oz == 10 && g.r(tx, tz, 1905) < 0.25) {
+            g.set(wx, FLOOR + roof, wz, Blocks.LANTERN.defaultBlockState().setValue(net.minecraft.world.level.block.LanternBlock.HANGING, true));
+        }
+        if (oz == 10 && ox == 9) {
+            double v = g.r(tx, tz, 1906);
+            if (v < 1 / 300.0) g.set(wx, FLOOR, wz, Blocks.SPRUCE_TRAPDOOR.defaultBlockState()); // a hatch. Nothing under it but floor.
+        }
+    }
+
+    // ---------------------------------------------------------------- level 20: the parking garage
+
+    private static void parking(G g, int wx, int wz) {
+        int h = BackroomsLevel.LEVEL_20.height();
+        int ox = Math.floorMod(wx, 12), oz = Math.floorMod(wz, 16);
+        int tx = Math.floorDiv(wx, 12), tz = Math.floorDiv(wz, 16);
+        boolean stall = (oz >= 2 && oz <= 6) || (oz >= 10 && oz <= 14);
+        BlockState floor = stall && ox % 3 == 0 ? P.PARKING_LINE : P.CONCRETE;
+        g.shell(wx, wz, h, floor, P.CONCRETE, P.CONCRETE);
+        if (ox <= 1 && oz <= 1) {
+            g.column(wx, wz, h, P.CONCRETE);
+            if (ox == 0 && oz == 1) {
+                double v = g.r(tx, tz, 2001);
+                if (v < 1 / 500.0) g.door(wx, wz, P.EXIT, Direction.SOUTH);
+                else if (v < 1 / 500.0 + 1 / 400.0) g.door(wx, wz, P.HUB_DOOR, Direction.SOUTH);
+            }
+            if (ox == 1 && oz == 1 && g.r(tx, tz, 2002) < 0.3) g.set(wx, FLOOR + 3, wz, P.CONCRETE); // a sign that says nothing
+            return;
+        }
+        if ((oz == 2 || oz == 14) && ox % 3 == 1) g.set(wx, FLOOR + 1, wz, Blocks.SMOOTH_STONE_SLAB.defaultBlockState()); // wheel stops
+        if (oz == 8 && ox == 6 && g.r(tx, tz, 2003) < 0.45) g.set(wx, FLOOR + h + 1, wz, g.light(P.LIGHT, g.r(tx, tz, 2004) < 0.2));
+    }
+
+    // ---------------------------------------------------------------- level 21: the terminal
+
+    private static void terminal(G g, int wx, int wz) {
+        int h = BackroomsLevel.LEVEL_21.height();
+        int ox = Math.floorMod(wx, 64), oz = Math.floorMod(wz, 48);
+        int tx = Math.floorDiv(wx, 64), tz = Math.floorDiv(wz, 48);
+        g.shell(wx, wz, h, P.TERMINAL_CARPET, P.CONCRETE, P.CEILING);
+        if (oz >= 43) {
+            g.column(wx, wz, h, P.CONCRETE);
+            if (oz == 43 && ox == 31) {
+                double v = g.r(tx, tz, 2101);
+                g.door(wx, wz, v < 1 / 60.0 ? P.EXIT : v < 1 / 60.0 + 1 / 50.0 ? P.HUB_DOOR : P.HOTEL_DOOR, Direction.NORTH);
+            }
+            return;
+        }
+        if (oz == 42) {
+            // The window. Planes would be out there. It is black all the way down.
+            boolean mullion = ox % 8 == 0;
+            g.column(wx, wz, h, mullion ? P.CONCRETE : Blocks.BLACK_STAINED_GLASS.defaultBlockState());
+            if (ox == 31) g.fill(wx, wz, FLOOR + 1, FLOOR + 2, Blocks.AIR.defaultBlockState());
+            return;
+        }
+        boolean seatRow = (oz == 18 || oz == 22 || oz == 26 || oz == 30) && ((ox >= 6 && ox <= 26) || (ox >= 36 && ox <= 56));
+        if (seatRow) {
+            g.set(wx, FLOOR + 1, wz, Blocks.SPRUCE_STAIRS.defaultBlockState().setValue(net.minecraft.world.level.block.StairBlock.FACING, Direction.NORTH));
+            return;
+        }
+        if (oz == 36 && ox >= 28 && ox <= 34) g.set(wx, FLOOR + 1, wz, Blocks.BIRCH_PLANKS.defaultBlockState()); // the gate desk
+        if (oz == 13 && (ox == 31 || ox == 32)) {
+            g.fill(wx, wz, FLOOR + 1, FLOOR + 3, P.CONCRETE);
+            g.set(wx, FLOOR + 4, wz, P.CONSOLE.setValue(HorizontalDirectionalBlock.FACING, Direction.NORTH)); // departures. all of them delayed.
+        }
+        if (ox % 8 == 4 && (oz == 4 || oz == 9 || oz == 24 || oz == 34) && g.r(wx, wz, 2102) < 0.7) {
+            g.set(wx, FLOOR + h + 1, wz, g.light(P.LIGHT, g.r(wx, wz, 2103) < 0.05));
+        }
+    }
+
+    // ---------------------------------------------------------------- level 52: school halls
+
+    private static void school(G g, int wx, int wz) {
+        int h = BackroomsLevel.LEVEL_52.height();
+        int ox = Math.floorMod(wx, 20), oz = Math.floorMod(wz, 30);
+        int tx = Math.floorDiv(wx, 20), tz = Math.floorDiv(wz, 30);
+        boolean cross = Math.floorMod(wx, 80) <= 4;
+        boolean hall = oz <= 4 || cross;
+        g.shell(wx, wz, h, P.LINOLEUM, P.CONCRETE, P.CEILING);
+        if (hall) {
+            if ((oz == 2 && Math.floorMod(wx, 5) == 2) || (cross && Math.floorMod(wx, 80) == 2 && Math.floorMod(wz, 5) == 2)) {
+                g.set(wx, FLOOR + h + 1, wz, g.light(P.LIGHT, g.r(wx, wz, 5201) < 0.1));
+            }
+            return;
+        }
+        if (oz == 5 || oz == 29) {
+            // Lockers line the hall. One of them is always slightly open. None of them are.
+            Direction facing = oz == 5 ? Direction.NORTH : Direction.SOUTH;
+            g.column(wx, wz, h, P.OFFICE_WALL);
+            if (ox == 10 && oz == 5) {
+                double v = g.r(tx, tz, 5202);
+                if (v < 0.4) g.fill(wx, wz, FLOOR + 1, FLOOR + 2, Blocks.AIR.defaultBlockState());
+                else g.door(wx, wz, v < 0.4 + 1 / 200.0 ? P.EXIT : v < 0.4 + 1 / 200.0 + 1 / 160.0 ? P.HUB_DOOR : P.HOTEL_DOOR, facing);
+            } else if (ox != 0) {
+                g.fill(wx, wz, FLOOR + 1, FLOOR + 2, P.LOCKER.setValue(HorizontalDirectionalBlock.FACING, facing));
+            }
+            return;
+        }
+        if (oz == 6 || ox == 0) {
+            g.column(wx, wz, h, P.OFFICE_WALL);
+            if (oz == 6 && ox == 10 && g.r(tx, tz, 5202) < 0.4) g.fill(wx, wz, FLOOR + 1, FLOOR + 2, Blocks.AIR.defaultBlockState());
+            return;
+        }
+        // A classroom. The chalkboard was wiped. Not very well.
+        if (oz == 7 && ox >= 6 && ox <= 14) {
+            g.fill(wx, wz, FLOOR + 2, FLOOR + 3, P.CHALKBOARD.setValue(HorizontalDirectionalBlock.FACING, Direction.SOUTH));
+        }
+        boolean deskRow = oz >= 12 && oz <= 26 && (oz - 12) % 3 == 0;
+        if (deskRow && ox >= 3 && ox <= 17 && ox % 3 == 0) {
+            g.set(wx, FLOOR + 1, wz, Blocks.BIRCH_SLAB.defaultBlockState());
+        } else if (deskRow && ox >= 3 && ox <= 17 && ox % 3 == 1 && g.r(wx, wz, 5203) < 0.85) {
+            g.set(wx, FLOOR + 1, wz, Blocks.SPRUCE_STAIRS.defaultBlockState().setValue(net.minecraft.world.level.block.StairBlock.FACING, Direction.SOUTH));
+        }
+        if (ox % 5 == 2 && oz % 5 == 2 && g.r(tx, tz, 5204) < 0.5) g.set(wx, FLOOR + h + 1, wz, g.light(P.LIGHT, g.r(wx, wz, 5205) < 0.2));
+    }
+
+    // ---------------------------------------------------------------- level 64: the dead mall
+
+    private static void mall(G g, int wx, int wz) {
+        int h = BackroomsLevel.LEVEL_64.height();
+        int ox = Math.floorMod(wx, 12), oz = Math.floorMod(wz, 64);
+        int tx = Math.floorDiv(wx, 12), tz = Math.floorDiv(wz, 64);
+        boolean cross = Math.floorMod(wx, 96) <= 5;
+        boolean concourse = oz <= 19 || cross;
+        boolean skylight = oz >= 6 && oz <= 13 && !cross;
+        g.shell(wx, wz, h, P.MALL_TILE, P.CONCRETE, skylight ? Blocks.BLACK_STAINED_GLASS.defaultBlockState() : P.CEILING);
+        if (concourse) {
+            int px = Math.floorMod(wx, 24);
+            if ((px == 12 || px == 13) && (oz == 9 || oz == 10) && !cross) {
+                g.set(wx, FLOOR + 1, wz, Blocks.PODZOL.defaultBlockState());
+                if (px == 12 && oz == 9) g.set(wx, FLOOR + 2, wz, Blocks.DEAD_BUSH.defaultBlockState());
+                return;
+            }
+            if ((px == 11 || px == 14) && (oz >= 8 && oz <= 11) || (oz == 8 || oz == 11) && px >= 11 && px <= 14) {
+                if (!cross) g.set(wx, FLOOR + 1, wz, Blocks.POLISHED_ANDESITE.defaultBlockState());
+                return;
+            }
+            if (Math.floorMod(wx, 8) == 4 && (oz == 3 || oz == 16) && g.r(wx, wz, 6401) < 0.6) {
+                g.set(wx, FLOOR + h + 1, wz, g.light(P.LIGHT, g.r(wx, wz, 6402) < 0.1));
+            }
+            return;
+        }
+        boolean front = oz == 20 || oz == 63;
+        if (oz == 42 || ox == 0) {
+            g.column(wx, wz, h, P.CONCRETE);
+            return;
+        }
+        if (front) {
+            double store = g.r(tx, tz * 2 + (oz == 20 ? 0 : 1), 6403);
+            boolean entrance = ox >= 5 && ox <= 7;
+            for (int y = FLOOR + 1; y <= FLOOR + h; y++) {
+                BlockState st;
+                if (y > FLOOR + 6) st = P.CONCRETE;
+                else if (entrance && store < 0.5) st = Blocks.AIR.defaultBlockState(); // open, and empty
+                else if (entrance && store < 0.8) st = Blocks.IRON_BARS.defaultBlockState(); // shutter down
+                else st = Blocks.BLACK_STAINED_GLASS.defaultBlockState();
+                g.set(wx, y, wz, st);
+            }
+            if (entrance && ox == 6 && store >= 0.8 && store < 0.8 + 1 / 30.0) {
+                g.door(wx, wz, P.EXIT, oz == 20 ? Direction.NORTH : Direction.SOUTH);
+            } else if (entrance && ox == 6 && store >= 0.8 + 1 / 30.0 && store < 0.8 + 1 / 30.0 + 1 / 25.0) {
+                g.door(wx, wz, P.HUB_DOOR, oz == 20 ? Direction.NORTH : Direction.SOUTH);
+            }
+            return;
+        }
+        // Inside a store: racks with nothing on them.
+        g.set(wx, FLOOR, wz, P.LINOLEUM);
+        int depth = oz < 42 ? oz - 20 : 63 - oz;
+        if (depth % 5 == 0 && ox >= 2 && ox <= 10 && depth >= 5 && depth <= 15) g.fill(wx, wz, FLOOR + 1, FLOOR + 2, Blocks.IRON_BARS.defaultBlockState());
+        if (ox == 6 && depth == 10 && g.r(tx, tz * 2 + (oz < 42 ? 0 : 1), 6404) < 0.2) g.set(wx, FLOOR + h + 1, wz, g.light(P.LIGHT, true));
+    }
+
+    // ---------------------------------------------------------------- level 283: the last room
+
+    private static void waitingRooms(G g, int wx, int wz) {
+        int h = BackroomsLevel.LEVEL_283.height();
+        int ox = Math.floorMod(wx, 14), oz = Math.floorMod(wz, 14);
+        int tx = Math.floorDiv(wx, 14), tz = Math.floorDiv(wz, 14);
+        g.shell(wx, wz, h, P.OFFICE_CARPET, P.CONCRETE, P.CEILING);
+        boolean gapX = oz == 6 || oz == 7, gapZ = ox == 6 || ox == 7;
+        if ((ox == 0 && !gapX) || (oz == 0 && !gapZ)) {
+            g.column(wx, wz, h, P.WAITING_WALL);
+            if (oz == 0 && ox == 11) {
+                // The door they are all waiting for.
+                double v = g.r(tx, tz, 28301);
+                g.door(wx, wz, v < 1 / 500.0 ? P.EXIT : v < 1 / 500.0 + 1 / 400.0 ? P.HUB_DOOR : P.HOTEL_DOOR, Direction.SOUTH);
+            }
+            if (oz == 0 && ox == 3) g.set(wx, FLOOR + 3, wz, P.CONSOLE.setValue(HorizontalDirectionalBlock.FACING, Direction.SOUTH)); // now serving
+            return;
+        }
+        if ((oz == 5 || oz == 8 || oz == 11) && ox >= 2 && ox <= 12 && !gapZ) {
+            g.set(wx, FLOOR + 1, wz, Blocks.SPRUCE_STAIRS.defaultBlockState().setValue(net.minecraft.world.level.block.StairBlock.FACING, Direction.SOUTH));
+            return;
+        }
+        if ((ox == 3 || ox == 10) && oz == 9) g.set(wx, FLOOR + h + 1, wz, g.light(P.LIGHT, false));
     }
 
     // ================================================================ machinery
@@ -395,6 +757,26 @@ public final class LevelGenerators {
         static final BlockState HOTEL_DOOR = ModBlocks.HOTEL_DOOR.get().defaultBlockState();
         static final BlockState EXIT = ModBlocks.EXIT_DOOR.get().defaultBlockState();
         static final BlockState HUB_DOOR = ModBlocks.HUB_DOOR.get().defaultBlockState();
+        static final BlockState STAINED_CEILING = ModBlocks.STAINED_CEILING_TILE.get().defaultBlockState();
+        static final BlockState CEILING_VENT = ModBlocks.CEILING_VENT.get().defaultBlockState();
+        static final BlockState STAINED_WALLPAPER = ModBlocks.STAINED_WALLPAPER.get().defaultBlockState();
+        static final BlockState ROTTEN_CARPET = ModBlocks.ROTTEN_CARPET.get().defaultBlockState();
+        static final BlockState APARTMENT_WALLPAPER = ModBlocks.APARTMENT_WALLPAPER.get().defaultBlockState();
+        static final BlockState APARTMENT_CARPET = ModBlocks.APARTMENT_CARPET.get().defaultBlockState();
+        static final BlockState LINOLEUM = ModBlocks.LINOLEUM.get().defaultBlockState();
+        static final BlockState HOSPITAL_WALL = ModBlocks.HOSPITAL_WALL.get().defaultBlockState();
+        static final BlockState NURSERY_WALLPAPER = ModBlocks.NURSERY_WALLPAPER.get().defaultBlockState();
+        static final BlockState PLAYROOM_CARPET = ModBlocks.PLAYROOM_CARPET.get().defaultBlockState();
+        static final BlockState BOX = ModBlocks.CARDBOARD_BOX.get().defaultBlockState();
+        static final BlockState PARKING_LINE = ModBlocks.PARKING_LINE.get().defaultBlockState();
+        static final BlockState TERMINAL_CARPET = ModBlocks.TERMINAL_CARPET.get().defaultBlockState();
+        static final BlockState MALL_TILE = ModBlocks.MALL_TILE.get().defaultBlockState();
+        static final BlockState WAITING_WALL = ModBlocks.WAITING_ROOM_WALL.get().defaultBlockState();
+        static final BlockState LOCKER = ModBlocks.LOCKER.get().defaultBlockState();
+        static final BlockState CHALKBOARD = ModBlocks.CHALKBOARD.get().defaultBlockState();
+        static final BlockState OUTLET = ModBlocks.OUTLET.get().defaultBlockState();
+        static final BlockState WALL_VENT = ModBlocks.WALL_VENT.get().defaultBlockState();
+        static final BlockState EXIT_SIGN = ModBlocks.EXIT_SIGN.get().defaultBlockState();
         static final BlockState WATER = Blocks.WATER.defaultBlockState();
         static final BlockState BLACK = Blocks.BLACK_CONCRETE.defaultBlockState();
     }
@@ -402,7 +784,13 @@ public final class LevelGenerators {
     /** Maze styles. Cells are walled on their west and north edges; doorways are cut in the middle. */
     private static final class S {
         static final Style L0 = new Style(100, 8, 5).walls(0.48, 0.45).blocks(P.WET_CARPET, P.WALLPAPER, P.CEILING, P.CONCRETE)
-                .lights(P.LIGHT, 0.8, 4, 0.04).specials(1 / 1400.0, 1 / 1100.0);
+                .lights(P.LIGHT, 0.8, 4, 0.04).specials(1 / 1400.0, 1 / 1100.0).voids(0.07).fixtures(0.02, 0.012).stains(0.035, 0.012);
+        static final Style L02 = new Style(20, 9, BackroomsLevel.LEVEL_0_2.height()).walls(0.55, 0.4)
+                .blocks(P.ROTTEN_CARPET, P.STAINED_WALLPAPER, P.STAINED_CEILING, P.CONCRETE)
+                .lights(P.LIGHT, 0.35, 4, 0.45).specials(1 / 1800.0, 1 / 1500.0).fixtures(0.015, 0.02);
+        static final Style L14 = new Style(1400, 10, BackroomsLevel.LEVEL_14.height()).walls(0.42, 0.8)
+                .blocks(P.LINOLEUM, P.HOSPITAL_WALL, P.CEILING, P.CONCRETE).lights(P.LIGHT, 0.6, 5, 0.25)
+                .specials(1 / 1200.0, 1 / 1000.0).fixtures(0.025, 0.01).stains(0.02, 0.01);
         static final Style L1 = new Style(200, 24, BackroomsLevel.LEVEL_1.height()).walls(0.16, 0.9).posts()
                 .blocks(P.WAREHOUSE_FLOOR, P.CONCRETE, P.INDUSTRIAL, P.CONCRETE).lights(P.LIGHT, 0.45, 8, 0.1).specials(1 / 300.0, 1 / 250.0);
         static final Style L2 = new Style(300, 5, BackroomsLevel.LEVEL_2.height()).walls(0.62, 0.3).posts()
@@ -410,7 +798,8 @@ public final class LevelGenerators {
         static final Style L3 = new Style(400, 7, BackroomsLevel.LEVEL_3.height()).walls(0.5, 0.5)
                 .blocks(P.DARK_CONCRETE, P.INDUSTRIAL, P.DARK_CONCRETE, P.CONCRETE).lights(P.LIGHT, 0.55, 7, 0.85).specials(1 / 2000.0, 1 / 1600.0);
         static final Style L4 = new Style(500, 12, BackroomsLevel.LEVEL_4.height()).walls(0.28, 0.7)
-                .blocks(P.OFFICE_CARPET, P.OFFICE_WALL, P.CEILING, P.CONCRETE).lights(P.LIGHT, 0.7, 4, 0.05).specials(1 / 1200.0, 1 / 1000.0);
+                .blocks(P.OFFICE_CARPET, P.OFFICE_WALL, P.CEILING, P.CONCRETE).lights(P.LIGHT, 0.7, 4, 0.05).specials(1 / 1200.0, 1 / 1000.0)
+                .voids(0.06).fixtures(0.03, 0.01).stains(0.02, 0.015);
         static final Style L6 = new Style(600, 6, BackroomsLevel.LEVEL_6.height()).walls(0.55, 0.4)
                 .blocks(P.DARK_CONCRETE, P.DARK_CONCRETE, P.DARK_CONCRETE, P.DARK_CONCRETE).lights(P.LIGHT, 0.04, 6, 0.5).specials(1 / 2600.0, 1 / 2200.0);
         static final Style L7 = new Style(700, 6, BackroomsLevel.LEVEL_7.height()).walls(0.58, 0.35)
@@ -429,12 +818,16 @@ public final class LevelGenerators {
         static final Style L999 = new Style(99900, 12, BackroomsLevel.LEVEL_999.height()).walls(0.5, 0.6)
                 .blocks(P.INDUSTRIAL, P.DARK_CONCRETE, P.DARK_CONCRETE, P.DARK_CONCRETE).lights(P.LIGHT, 0.05, 6, 0.6).specials(1 / 1500.0, 1 / 1200.0);
         static final Style L3999 = new Style(39990, 8, BackroomsLevel.LEVEL_3999.height()).walls(0.48, 0.45)
-                .blocks(P.WET_CARPET, P.WALLPAPER, P.CEILING, P.CONCRETE).lights(P.LIGHT, 0.8, 4, 0).specials(1 / 1400.0, 0);
+                .blocks(P.WET_CARPET, P.WALLPAPER, P.CEILING, P.CONCRETE).lights(P.LIGHT, 0.8, 4, 0).specials(1 / 1400.0, 0)
+                .fixtures(0.02, 0.012);
     }
 
     static final class Style {
         final int salt, cell, h;
         double wallP = 0.5, doorP = 0.5, lightChance, flicker, exitChance, hubChance;
+        /** Chance a 6x6-cell region has no inner walls at all: a hall far too big for anything. */
+        double voidP;
+        double outletP, ventP, stainP, ceilingVentP;
         int lightSpacing = 4;
         boolean posts;
         BlockState floor, wall, ceiling, filler, light;
@@ -449,6 +842,9 @@ public final class LevelGenerators {
             this.light = light; this.lightChance = chance; this.lightSpacing = spacing; this.flicker = flicker; return this;
         }
         Style specials(double exit, double hub) { this.exitChance = exit; this.hubChance = hub; return this; }
+        Style voids(double p) { this.voidP = p; return this; }
+        Style fixtures(double outlet, double vent) { this.outletP = outlet; this.ventP = vent; return this; }
+        Style stains(double stain, double ceilingVent) { this.stainP = stain; this.ceilingVentP = ceilingVent; return this; }
     }
 
     static final class Cell {
@@ -517,12 +913,16 @@ public final class LevelGenerators {
             return 0;
         }
 
+        boolean open(Style s, int cx, int cz) {
+            return s.voidP > 0 && r(Math.floorDiv(cx, 6), Math.floorDiv(cz, 6), s.salt + 11) < s.voidP;
+        }
+
         boolean westWall(Style s, int cx, int cz) {
-            return kind(s, cx, cz) != 0 || kind(s, cx - 1, cz) != 0 || r(cx, cz, s.salt + 1) < s.wallP;
+            return kind(s, cx, cz) != 0 || kind(s, cx - 1, cz) != 0 || (!open(s, cx, cz) && r(cx, cz, s.salt + 1) < s.wallP);
         }
 
         boolean northWall(Style s, int cx, int cz) {
-            return kind(s, cx, cz) != 0 || kind(s, cx, cz - 1) != 0 || r(cx, cz, s.salt + 2) < s.wallP;
+            return kind(s, cx, cz) != 0 || kind(s, cx, cz - 1) != 0 || (!open(s, cx, cz) && r(cx, cz, s.salt + 2) < s.wallP);
         }
 
         boolean westDoor(Style s, int cx, int cz) {
@@ -567,7 +967,13 @@ public final class LevelGenerators {
                 boolean lightSpot = c.ox % s.lightSpacing == half && c.oz % s.lightSpacing == half;
                 if (lightSpot && r(c.cx, c.cz, s.salt + 5) < s.lightChance) {
                     set(wx, FLOOR + s.h + 1, wz, light(s.light, r(wx, wz, s.salt + 6) < s.flicker));
+                } else if (s.stainP > 0) {
+                    // Water got into the ceiling a long time ago. Some of the tiles have a vent where a light should be.
+                    double v = r(wx, wz, s.salt + 8);
+                    if (v < s.stainP) set(wx, FLOOR + s.h + 1, wz, P.STAINED_CEILING);
+                    else if (v < s.stainP + s.ceilingVentP) set(wx, FLOOR + s.h + 1, wz, P.CEILING_VENT);
                 }
+                fixtures(s, c, wx, wz);
             }
             if (c.kind != 0) {
                 int mid = s.cell / 2;
@@ -575,9 +981,23 @@ public final class LevelGenerators {
                     door(wx, wz, c.kind == 1 ? P.EXIT : P.HUB_DOOR, Direction.SOUTH);
                 } else if (!c.wall && c.ox == mid && c.oz == mid) {
                     set(wx, FLOOR + s.h + 1, wz, light(P.LIGHT, false));
+                } else if (c.kind == 1 && c.oz == 1 && c.ox == mid && s.h >= 4) {
+                    set(wx, FLOOR + 3, wz, P.EXIT_SIGN.setValue(HorizontalDirectionalBlock.FACING, Direction.SOUTH));
                 }
             }
             return c;
+        }
+
+        /** Outlets low on the wall and vents high on it, on solid wall only. Nothing is plugged in. */
+        private void fixtures(Style s, Cell c, int wx, int wz) {
+            if (s.outletP <= 0 && s.ventP <= 0) return;
+            Direction facing = null;
+            if (c.ox == 1 && c.oz != 0 && c.westWall && !(westDoor(s, c.cx, c.cz) && gap(s, c.oz))) facing = Direction.EAST;
+            else if (c.oz == 1 && c.ox != 0 && c.northWall && !(northDoor(s, c.cx, c.cz) && gap(s, c.ox))) facing = Direction.SOUTH;
+            if (facing == null || c.kind != 0) return;
+            double v = r(wx, wz, s.salt + 9);
+            if (v < s.outletP) set(wx, FLOOR + 1, wz, P.OUTLET.setValue(HorizontalDirectionalBlock.FACING, facing));
+            else if (v < s.outletP + s.ventP && s.h >= 4) set(wx, FLOOR + s.h, wz, P.WALL_VENT.setValue(HorizontalDirectionalBlock.FACING, facing));
         }
     }
 }

@@ -22,6 +22,16 @@ import net.minecraft.world.level.chunk.UpgradeData;
 import net.minecraft.world.level.dimension.LevelStem;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+import net.minecraft.world.level.biome.BiomeSource;
+import net.minecraft.world.level.block.state.BlockState;
+import com.voidclip.block.HubDoorBlock;
+
+import java.util.Arrays;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
 
 /**
  * Run with ./gradlew runGameTestServer. The GameTest server builds its own fixed set of dimensions,
@@ -50,30 +60,118 @@ public class BackroomsGameTests {
         if (!(stem.generator() instanceof BackroomsChunkGenerator)) throw new IllegalStateException("wrong generator: " + stem.generator());
         Registry<Biome> biomes = access.registryOrThrow(Registries.BIOME);
 
+        // The biome list is positional: it has to follow the enum exactly, or levels get each other's fog.
+        BiomeSource source = stem.generator().getBiomeSource();
+        List<String> listed = source.possibleBiomes().stream().map(h -> h.unwrapKey().orElseThrow().location().getPath()).toList();
+        List<String> wanted = Arrays.stream(BackroomsLevel.values()).map(BackroomsLevel::biomeName).toList();
+        if (!listed.equals(wanted)) throw new IllegalStateException("biome order " + listed + " != level order " + wanted);
+
         for (BackroomsLevel level : BackroomsLevel.values()) {
             int open = 0, columns = 0;
             int cx0 = level.bandCenter() >> 4;
+            Map<Long, ProtoChunk> chunks = new HashMap<>();
             for (int cx = cx0 - 2; cx <= cx0 + 2; cx++) {
                 for (int cz = 60; cz <= 64; cz++) {
                     ProtoChunk chunk = new ProtoChunk(new ChunkPos(cx, cz), UpgradeData.EMPTY, HEIGHT, biomes, null);
                     LevelGenerators.generate(chunk, 1234567L);
+                    chunks.put(ChunkPos.asLong(cx, cz), chunk);
                     for (int x = 0; x < 16; x++) for (int z = 0; z < 16; z++) {
                         int wx = (cx << 4) + x, wz = (cz << 4) + z;
                         columns++;
                         if (chunk.getBlockState(new BlockPos(wx, 0, wz)).isAir()) {
                             throw new IllegalStateException(level.displayName() + ": no substrate at " + wx + "," + wz);
                         }
-                        boolean floor = !chunk.getBlockState(new BlockPos(wx, LevelGenerators.FLOOR, wz)).isAir();
-                        boolean air1 = chunk.getBlockState(new BlockPos(wx, LevelGenerators.FLOOR + 1, wz)).isAir();
-                        boolean air2 = chunk.getBlockState(new BlockPos(wx, LevelGenerators.FLOOR + 2, wz)).isAir();
-                        if (floor && air1 && air2) open++;
+                        if (standable(chunk, wx, wz)) open++;
                     }
                 }
             }
             double frac = open / (double) columns;
             VoidClip.LOGGER.info("[gametest] {}: {}% of floor walkable", level.displayName(), Math.round(frac * 100));
             if (frac < 0.05) throw new IllegalStateException(level.displayName() + ": only " + open + "/" + columns + " walkable columns");
+
+            // Always somewhere to stand: wherever you land, within the teleporter's search radius.
+            int bx = cx0 << 4, bz = 62 << 4;
+            for (int i = 0; i < 16; i++) {
+                int px = bx + (i * 7) % 16, pz = LevelGenerators.landingZ(level, bz + (i * 11) % 16);
+                if (!somewhereToStand(chunks, px, pz, 24)) {
+                    throw new IllegalStateException(level.displayName() + ": nowhere to stand within 24 of " + px + "," + pz);
+                }
+            }
         }
         helper.succeed();
+    }
+
+    @GameTest(template = "empty")
+    public static void bandsFitAndChainIsWhole(GameTestHelper helper) {
+        Set<Integer> bands = new HashSet<>();
+        for (BackroomsLevel level : BackroomsLevel.values()) {
+            if (!bands.add(level.band())) throw new IllegalStateException(level.displayName() + " shares band " + level.band());
+            if (BackroomsLevel.at(level.bandCenter()) != level || BackroomsLevel.at(level.bandStart() + 2) != level
+                    || BackroomsLevel.at(level.bandStart() + BackroomsLevel.BAND - 3) != level) {
+                throw new IllegalStateException(level.displayName() + " is not where its band says");
+            }
+            long far = Math.max(Math.abs((long) level.bandStart()), Math.abs((long) level.bandStart() + BackroomsLevel.BAND));
+            if (far > WORLD_BORDER) throw new IllegalStateException(level.displayName() + " is outside the world border");
+        }
+        // 0.1 worlds: the original twenty never move.
+        for (int i = 0; i <= BackroomsLevel.HUB.ordinal(); i++) {
+            if (BackroomsLevel.values()[i].band() != i) throw new IllegalStateException(BackroomsLevel.values()[i].displayName() + " moved");
+        }
+        List<BackroomsLevel> chain = BackroomsLevel.CHAIN;
+        if (chain.get(chain.size() - 1) != BackroomsLevel.LEVEL_END) throw new IllegalStateException("Level ! must be last");
+        if (chain.contains(BackroomsLevel.HUB) || new HashSet<>(chain).size() != chain.size()
+                || chain.size() != BackroomsLevel.values().length - 1) {
+            throw new IllegalStateException("chain must hold every level but the hub, once: " + chain);
+        }
+        if (chain.size() > 38) throw new IllegalStateException("the hub only has 38 door slots");
+        for (BackroomsLevel l : chain) {
+            if (l != BackroomsLevel.LEVEL_END && l.next() == l) throw new IllegalStateException(l.displayName() + " leads nowhere");
+            if (BackroomsLevel.byId(l.id()) != l) throw new IllegalStateException(l.displayName() + " can't be named");
+        }
+        helper.succeed();
+    }
+
+    @GameTest(template = "empty", timeoutTicks = 400)
+    public static void hubHasADoorToEveryLevel(GameTestHelper helper) {
+        Registry<Biome> biomes = helper.getLevel().getServer().registryAccess().registryOrThrow(Registries.BIOME);
+        int x0 = Math.floorDiv(BackroomsLevel.HUB.bandCenter(), 40) * 40;
+        Set<Integer> found = new HashSet<>();
+        for (int cx = x0 >> 4; cx <= (x0 + 40) >> 4; cx++) {
+            for (int cz = 0; cz <= 2; cz++) {
+                ProtoChunk chunk = new ProtoChunk(new ChunkPos(cx, cz), UpgradeData.EMPTY, HEIGHT, biomes, null);
+                LevelGenerators.generate(chunk, 1234567L);
+                for (int x = 0; x < 16; x++) for (int z = 0; z < 16; z++) {
+                    BlockState s = chunk.getBlockState(new BlockPos((cx << 4) + x, LevelGenerators.FLOOR + 1, (cz << 4) + z));
+                    if (s.getBlock() instanceof HubDoorBlock) found.add(s.getValue(HubDoorBlock.LEVEL));
+                }
+            }
+        }
+        for (BackroomsLevel l : BackroomsLevel.CHAIN) {
+            if (!found.contains(l.ordinal())) throw new IllegalStateException("no hub door to " + l.displayName());
+        }
+        helper.succeed();
+    }
+
+    private static final long WORLD_BORDER = 29_999_984L;
+
+    private static boolean standable(ProtoChunk chunk, int wx, int wz) {
+        BlockState floor = chunk.getBlockState(new BlockPos(wx, LevelGenerators.FLOOR, wz));
+        return !floor.isAir()
+                && clear(chunk.getBlockState(new BlockPos(wx, LevelGenerators.FLOOR + 1, wz)))
+                && clear(chunk.getBlockState(new BlockPos(wx, LevelGenerators.FLOOR + 2, wz)));
+    }
+
+    private static boolean clear(BlockState s) {
+        return s.isAir() || (!s.blocksMotion() && s.getFluidState().isEmpty());
+    }
+
+    private static boolean somewhereToStand(Map<Long, ProtoChunk> chunks, int x, int z, int radius) {
+        for (int dx = -radius; dx <= radius; dx++) {
+            for (int dz = -radius; dz <= radius; dz++) {
+                ProtoChunk c = chunks.get(ChunkPos.asLong((x + dx) >> 4, (z + dz) >> 4));
+                if (c != null && standable(c, x + dx, z + dz)) return true;
+            }
+        }
+        return false;
     }
 }

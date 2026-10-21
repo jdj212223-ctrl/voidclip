@@ -7,6 +7,7 @@ import com.voidclip.block.DecorFacingBlock;
 import com.voidclip.block.ExitDoorBlock;
 import com.voidclip.block.FluorescentLightBlock;
 import com.voidclip.block.HubDoorBlock;
+import com.voidclip.block.WallFixtureBlock;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.RotatedPillarBlock;
 import net.minecraft.world.level.block.SoundType;
@@ -51,6 +52,23 @@ public final class ModBlocks {
     public static final DeferredBlock<Block> SUBSTRATE = simple("substrate", BlockBehaviour.Properties.of()
             .mapColor(MapColor.COLOR_BLACK).strength(-1f, 3600000f).noLootTable().isValidSpawn((s, l, p, e) -> false));
 
+    // 2.0: surfaces for the new levels, and the stains on the old ones.
+    public static final DeferredBlock<Block> STAINED_CEILING_TILE = simple("stained_ceiling_tile", props(MapColor.SAND, SoundType.CALCITE));
+    public static final DeferredBlock<Block> CEILING_VENT = simple("ceiling_vent", props(MapColor.METAL, SoundType.METAL));
+    public static final DeferredBlock<Block> STAINED_WALLPAPER = simple("stained_wallpaper", props(MapColor.SAND, SoundType.WOOL));
+    public static final DeferredBlock<Block> ROTTEN_CARPET = simple("rotten_carpet", props(MapColor.COLOR_BROWN, SoundType.MOSS_CARPET));
+    public static final DeferredBlock<Block> APARTMENT_WALLPAPER = simple("apartment_wallpaper", props(MapColor.COLOR_LIGHT_GREEN, SoundType.WOOL));
+    public static final DeferredBlock<Block> APARTMENT_CARPET = simple("apartment_carpet", props(MapColor.COLOR_BROWN, SoundType.WOOL));
+    public static final DeferredBlock<Block> LINOLEUM = simple("linoleum", props(MapColor.QUARTZ, SoundType.CALCITE));
+    public static final DeferredBlock<Block> HOSPITAL_WALL = simple("hospital_wall", props(MapColor.COLOR_LIGHT_GREEN, SoundType.STONE));
+    public static final DeferredBlock<Block> NURSERY_WALLPAPER = simple("nursery_wallpaper", props(MapColor.COLOR_LIGHT_BLUE, SoundType.WOOL));
+    public static final DeferredBlock<Block> PLAYROOM_CARPET = simple("playroom_carpet", props(MapColor.COLOR_BLUE, SoundType.WOOL));
+    public static final DeferredBlock<Block> CARDBOARD_BOX = simple("cardboard_box", props(MapColor.COLOR_BROWN, SoundType.SCAFFOLDING));
+    public static final DeferredBlock<Block> PARKING_LINE = simple("parking_line", props(MapColor.STONE, SoundType.STONE));
+    public static final DeferredBlock<Block> TERMINAL_CARPET = simple("terminal_carpet", props(MapColor.COLOR_BLUE, SoundType.WOOL));
+    public static final DeferredBlock<Block> MALL_TILE = simple("mall_tile", props(MapColor.SAND, SoundType.CALCITE));
+    public static final DeferredBlock<Block> WAITING_ROOM_WALL = simple("waiting_room_wall", props(MapColor.SAND, SoundType.STONE));
+
     public static final DeferredBlock<RotatedPillarBlock> PIPE = withItem(BLOCKS.registerBlock("pipe", RotatedPillarBlock::new,
             props(MapColor.METAL, SoundType.COPPER)));
 
@@ -65,6 +83,22 @@ public final class ModBlocks {
             DecorFacingBlock::new, props(MapColor.SAND, SoundType.STONE).noOcclusion()));
     public static final DeferredBlock<DecorFacingBlock> CONSOLE = withItem(BLOCKS.registerBlock("console",
             DecorFacingBlock::new, props(MapColor.COLOR_GREEN, SoundType.METAL).lightLevel(s -> 6)));
+
+    public static final DeferredBlock<DecorFacingBlock> LOCKER = withItem(BLOCKS.registerBlock("locker",
+            DecorFacingBlock::new, props(MapColor.COLOR_GRAY, SoundType.METAL)));
+    public static final DeferredBlock<DecorFacingBlock> CHALKBOARD = withItem(BLOCKS.registerBlock("chalkboard",
+            DecorFacingBlock::new, props(MapColor.COLOR_GREEN, SoundType.WOOD)));
+
+    private static BlockBehaviour.Properties fixtureProps(MapColor color) {
+        return BlockBehaviour.Properties.of().mapColor(color).strength(1f, 6f).sound(SoundType.METAL).noOcclusion().noCollission();
+    }
+
+    public static final DeferredBlock<WallFixtureBlock> OUTLET = withItem(BLOCKS.registerBlock("outlet",
+            WallFixtureBlock::new, fixtureProps(MapColor.SAND)));
+    public static final DeferredBlock<WallFixtureBlock> WALL_VENT = withItem(BLOCKS.registerBlock("wall_vent",
+            WallFixtureBlock::new, fixtureProps(MapColor.METAL)));
+    public static final DeferredBlock<WallFixtureBlock> EXIT_SIGN = withItem(BLOCKS.registerBlock("exit_sign",
+            WallFixtureBlock::new, fixtureProps(MapColor.COLOR_GREEN).lightLevel(s -> 7)));
 
     private static BlockBehaviour.Properties doorProps(MapColor color) {
         return BlockBehaviour.Properties.of().mapColor(color).strength(3f, 6f).sound(SoundType.WOOD)

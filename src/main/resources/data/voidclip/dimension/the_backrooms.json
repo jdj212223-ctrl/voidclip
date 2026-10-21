@@ -24,7 +24,17 @@
         "voidclip:level_999",
         "voidclip:level_3999",
         "voidclip:level_end",
-        "voidclip:hub"
+        "voidclip:hub",
+        "voidclip:level_0_2",
+        "voidclip:level_13",
+        "voidclip:level_14",
+        "voidclip:level_18",
+        "voidclip:level_19",
+        "voidclip:level_20",
+        "voidclip:level_21",
+        "voidclip:level_52",
+        "voidclip:level_64",
+        "voidclip:level_283"
       ]
     }
   }

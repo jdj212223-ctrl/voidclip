@@ -1,0 +1,78 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {
+    "plate": "voidclip:block/wall_vent",
+    "particle": "voidclip:block/wall_vent"
+  },
+  "elements": [
+    {
+      "from": [
+        2,
+        2,
+        15
+      ],
+      "to": [
+        14,
+        14,
+        16
+      ],
+      "faces": {
+        "north": {
+          "texture": "#plate",
+          "uv": [
+            2,
+            2,
+            14,
+            14
+          ]
+        },
+        "south": {
+          "texture": "#plate",
+          "uv": [
+            2,
+            2,
+            14,
+            14
+          ],
+          "cullface": "south"
+        },
+        "east": {
+          "texture": "#plate",
+          "uv": [
+            2,
+            2,
+            3,
+            14
+          ]
+        },
+        "west": {
+          "texture": "#plate",
+          "uv": [
+            2,
+            2,
+            3,
+            14
+          ]
+        },
+        "up": {
+          "texture": "#plate",
+          "uv": [
+            2,
+            2,
+            14,
+            3
+          ]
+        },
+        "down": {
+          "texture": "#plate",
+          "uv": [
+            2,
+            13,
+            14,
+            14
+          ]
+        }
+      }
+    }
+  ]
+}
