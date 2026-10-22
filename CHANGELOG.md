@@ -1,5 +1,25 @@
 # Changelog
 
+## 2.1.0
+
+### Level Brick
+- A new off-chain level in the style of a 2008-2013 brick-building game (original art and sounds; no real game's
+  name, logo or assets). Studded plastic in primary colours on a grey studded baseplate, a flat pale-blue sky far
+  overhead, everything evenly lit from everywhere like noon in a game with no shadows. Mostly huge empty flats; here
+  and there a row of spawn pads for players who aren't coming, an empty obby rising to a flag nobody will see, an
+  abandoned "free model" house, half-built walls, and unanchored parts hanging in the air where they were dropped.
+- Quiet: a plastic figure toppling somewhere far off with a round little grunt, and the hum of a server nobody is on.
+- Reached rarely: noclipping out of Level 0.2 (`levelBrickChance`, default 3%) or through a hub door. Exits: exit
+  doors inside some houses and in free-standing frames near the spawn pads; noclipping out leads on to Level 1.
+- **Noobs** stand around the map in the default colours. They never move and can't be hurt.
+- **The hatch.** Stay too long (`brickHatchSeconds`, default 9 minutes, 40 s less per trauma stack, never under 4)
+  and, a minute before, the Noobs' heads start turning to follow you. Five seconds before, one of them shakes and
+  splits. Then **the Dither** comes out: black and white only, dithered, three blocks tall, six arms, a head set off
+  to one side, its parts slipping out of place like a bad signal. It is fast and it hurts. It can't fit through a
+  door, so get inside a house or behind something: out of its sight for six seconds and it loses you; alone for
+  thirty it comes apart. Peek out while it's looking and it has you again. Or run for an exit, or noclip.
+- The 60 s arrival grace applies to Noobs as to everything else; the hatch clock can't run out within it.
+
 ## 2.0.0
 
 More levels, more quiet, more wrong.
