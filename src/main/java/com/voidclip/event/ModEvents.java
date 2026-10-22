@@ -5,10 +5,12 @@ import com.voidclip.entity.Bacteria;
 import com.voidclip.entity.Clown;
 import com.voidclip.entity.Crawler;
 import com.voidclip.entity.Deathmoth;
+import com.voidclip.entity.Dither;
 import com.voidclip.entity.Duller;
 import com.voidclip.entity.Faceling;
 import com.voidclip.entity.Hound;
 import com.voidclip.entity.Librarian;
+import com.voidclip.entity.Noob;
 import com.voidclip.entity.Partygoer;
 import com.voidclip.entity.PoolCreature;
 import com.voidclip.entity.Redacted;
@@ -42,5 +44,7 @@ public final class ModEvents {
         e.put(ModEntities.LIBRARIAN.get(), Librarian.createAttributes().build());
         e.put(ModEntities.REDACTED.get(), Redacted.createAttributes().build());
         e.put(ModEntities.PARTYGOER.get(), Partygoer.createAttributes().build());
+        e.put(ModEntities.NOOB.get(), Noob.createAttributes().build());
+        e.put(ModEntities.DITHER.get(), Dither.createAttributes().build());
     }
 }

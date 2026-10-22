@@ -531,6 +531,45 @@ def surface_textures(out):
         t[y, x, :3] = (20, 20, 20)
     out["smiley_decal"] = t
 
+    # Level Brick: smooth plastic, studs on top, inlets underneath. Lit from everywhere, so no texture
+    # carries much shading of its own: just the studs.
+    def plastic(col, seed):
+        side = np.zeros((16, 16, 4), float)
+        side[..., :3] = col
+        side[..., 3] = 255
+        side[..., :3] += rng(seed).normal(0, 1.2, (16, 16, 1))
+        side[0, :, :3] += 10
+        side[15, :, :3] -= 14
+        top = side.copy()
+        bottom = side.copy()
+        yy, xx = np.mgrid[0:16, 0:16]
+        for cy in (4, 12):
+            for cx in (4, 12):
+                d = np.sqrt((xx + 0.5 - cx) ** 2 + (yy + 0.5 - cy) ** 2)
+                ring = d < 2.9
+                top[ring, :3] += 8
+                top[(d < 2.9) & (d > 1.9) & (xx + yy > cx + cy), :3] -= 26  # the stud's shadow side
+                top[(d < 2.9) & (d > 1.9) & (xx + yy < cx + cy - 1), :3] += 22  # and its lit edge
+                bottom[ring, :3] -= 30
+                bottom[d < 1.6, :3] -= 15
+        return top, side, bottom
+
+    for i_, (name, col) in enumerate((("plastic_red", (196, 40, 28)), ("plastic_blue", (13, 105, 172)), ("plastic_yellow", (245, 205, 48)),
+                      ("plastic_green", (40, 127, 71)), ("plastic_grey", (163, 162, 165)), ("plastic_white", (242, 243, 243)),
+                      ("baseplate", (163, 162, 165)), ("spawn_pad", (99, 95, 98)))):
+        top, side, bottom = plastic(col, 150 + i_)
+        out[name + "_top"], out[name + "_side"], out[name + "_bottom"] = top, side, bottom
+    # The spawn pad's decal: a ring, a dot. It means "here". Nobody is.
+    t = out["spawn_pad_top"]
+    yy, xx = np.mgrid[0:16, 0:16]
+    d = np.sqrt((xx - 7.5) ** 2 + (yy - 7.5) ** 2)
+    t[(d > 4.5) & (d < 6.2), :3] = (236, 236, 236)
+    t[d < 1.6, :3] = (236, 236, 236)
+    sky = np.zeros((16, 16, 4), float)
+    sky[..., :3] = (152, 198, 240)
+    sky[..., 3] = 255
+    out["sky_panel"] = sky
+
 
 def block_textures():
     out = {}
@@ -817,6 +856,49 @@ def entity_textures():
         moth[y0 + 2:y0 + 6, 4:10, :3] = (200, 184, 140)
         moth[y0 + 3:y0 + 5, 6:8, :3] = (20, 16, 12)
     write_png(moth, ASSETS, "textures", "entity", "deathmoth.png")
+
+    # Noob: zombie/humanoid 64x64 layout. Default colours, flat plastic, a smile someone drew on.
+    noob = np.zeros((64, 64, 4), float)
+    regions = [((0, 0, 32, 16), (245, 205, 48)), ((16, 16, 40, 32), (13, 105, 172)),
+               ((40, 16, 56, 32), (245, 205, 48)), ((0, 16, 16, 32), (40, 127, 71))]
+    for (u0, v0, u1, v1), col in regions:
+        noob[v0:v1, u0:u1, :3] = col
+        noob[v0:v1, u0:u1, 3] = 255
+        noob[v0:v1, u0:u1, :3] += rng(u0 + v0).normal(0, 1.5, (v1 - v0, u1 - u0, 1))
+    for x in (10, 13):
+        noob[10:12, x, :3] = (20, 20, 20)
+    noob[13, 10:14, :3] = (20, 20, 20)
+    noob[12, 9, :3] = (20, 20, 20)
+    noob[12, 14, :3] = (20, 20, 20)
+    write_png(noob, ASSETS, "textures", "entity", "noob.png")
+    cracked = noob.copy()
+    r = rng(160)
+    for _ in range(7):  # splits, and black-and-white showing through them
+        x, y = r.uniform(0, 56), r.uniform(0, 30)
+        a = r.uniform(0, np.pi * 2)
+        for k in range(int(r.integers(6, 14))):
+            xi, yi = int(x) % 64, int(y) % 32
+            if cracked[yi, xi, 3] > 0:
+                cracked[yi, xi, :3] = (255, 255, 255) if (k + xi) % 3 == 0 else (0, 0, 0)
+            a += r.normal(0, 0.7)
+            x += np.cos(a)
+            y += np.sin(a)
+    write_png(cracked, ASSETS, "textures", "entity", "noob_cracked.png")
+
+    # The Dither: 1-bit. Noise pushed through an ordered dither, so every pixel is either black or white.
+    bayer = np.array([[0, 8, 2, 10], [12, 4, 14, 6], [3, 11, 1, 9], [15, 7, 13, 5]]) / 16
+    field = (fbm(64, 161, 1.6) + 1) / 2
+    yy, xx = np.mgrid[0:64, 0:64]
+    field = np.clip(field * 0.9 - 0.12 + (np.sin(yy / 3) * 0.08), 0, 1)
+    bits = field > bayer[yy % 4, xx % 4]
+    dither = np.zeros((64, 64, 4), float)
+    dither[..., :3] = np.where(bits[..., None], 255, 0)
+    dither[..., 3] = 255
+    dither[7:14, 27:34, :3] = 0
+    dither[9:11, 28:30, :3] = 255  # head front at u 27..34, v 7..14: two white eyes, too far apart and not level
+    dither[10:12, 32:34, :3] = 255
+    dither[12:14, 29:33, :3] = 0
+    write_png(dither, ASSETS, "textures", "entity", "dither.png")
 
     face = np.zeros((16, 32, 4), float)
     white = (246, 246, 236, 255)
@@ -1257,6 +1339,51 @@ def sounds_2():
     gig *= 0.6 + 0.4 * np.sign(np.sin(2 * np.pi * 7 * t(1.0)))
     save("partygoer_giggle", room(gig, 151, 0.4) * env(len(gig), 0.02, 0.2), 0.6)
 
+    # Level Brick. A plastic figure falling over somewhere far off: a hollow clack and a short, round "uhf".
+    tt = t(0.7)
+    clack = band(noise(0.7, 170), 1500, 6000) * np.exp(-tt * 90) + np.sin(2 * np.pi * 880 * tt) * np.exp(-tt * 40) * 0.5
+    f0 = 210 * np.exp(-tt * 1.8)
+    grunt = np.zeros(len(tt))
+    s0 = int(SR * 0.05)
+    L = int(SR * 0.22)
+    ph = 2 * np.pi * np.cumsum(f0[s0:s0 + L]) / SR
+    src = (2 * ((ph / (2 * np.pi)) % 1) - 1) ** 3
+    grunt[s0:s0 + L] = (band(src, 250, 450) + band(src, 600, 900) * 0.5) * np.sin(np.linspace(0, np.pi, L)) ** 0.7
+    save("amb_oof", lowpass(room(clack + grunt * 1.3, 171, 0.6, 8, 0.2), 2500), 0.6)
+
+    # The hum of a server with nobody on it.
+    tt = t(4.0)
+    srv = band(noise(4, 172), 80, 600) * 0.5 + np.sin(2 * np.pi * 120 * tt) * 0.06 + np.sin(2 * np.pi * 47 * tt) * 0.05
+    ticks_ = np.zeros(len(tt))
+    for k in range(9):
+        p0 = int(rng(173 + k).uniform(0.2, 3.6) * SR)
+        ticks_[p0:p0 + 60] += band(rng(180 + k).normal(0, 1, 60), 2000, 7000) * 0.6
+    save("amb_server", (srv + ticks_) * env(len(tt), 0.8, 1.0), 0.35)
+
+    # Eggshell, but plastic. A Noob splitting.
+    tt = t(0.7)
+    cr = np.zeros(len(tt))
+    r = rng(174)
+    for _ in range(14):
+        p0 = int(r.uniform(0, 0.6) * SR)
+        L = int(r.integers(40, 200))
+        cr[p0:p0 + L] += band(r.normal(0, 1, L), 1800, 7000) * np.exp(-np.arange(L) / 30) * r.uniform(0.4, 1)
+    save("noob_crack", cr, 0.8)
+
+    # Something comes out: a burst of broken signal, a sweep down, a weight landing.
+    tt = t(1.6)
+    sweep = np.sign(np.sin(2 * np.pi * np.cumsum(1400 * np.exp(-tt * 3) + 60) / SR)) * np.exp(-tt * 2)
+    crushed = np.round(band(noise(1.6, 175), 200, 8000) * 3) / 3 * np.exp(-tt * 4)
+    held = np.repeat(crushed[::40], 40)[:len(tt)]  # sample-and-hold: a picture losing its lines
+    boom = np.sin(2 * np.pi * 42 * tt) * np.exp(-tt * 5)
+    save("dither_hatch", np.tanh(sweep * 0.5 + held + boom * 1.4), 0.9)
+
+    # It's running. A dial-up screech with the carrier missing.
+    tt = t(1.2)
+    fm = np.sin(2 * np.pi * 900 * tt + 6 * np.sin(2 * np.pi * 37 * tt)) * (np.sin(2 * np.pi * 9 * tt) > -0.2)
+    chase = np.repeat(fm[::6], 6)[:len(tt)] + np.round(band(noise(1.2, 176), 1000, 6000) * 2) / 2 * 0.4
+    save("dither_chase", chase * env(len(tt), 0.05, 0.2), 0.7)
+
     # A television on behind a door. Between channels.
     tt = t(2.6)
     tv = band(noise(2.6, 133), 400, 5000) * (0.8 + 0.2 * np.sin(2 * np.pi * 15.7 * tt)) + np.sin(2 * np.pi * 15734 / 4 * tt) * 0.02
@@ -1269,7 +1396,7 @@ SOUND_NAMES = ["ambient_hum", "distant_hum", "light_buzz", "noclip_glitch", "noc
                "thing_breath", "redacted_sting", "pipe_drip", "pipe_flow", "exit_door",
                "skin_stealer_reveal", "librarian_shush", "amb_vent", "amb_door_far", "amb_knock", "amb_footsteps_far",
                "amb_murmur", "amb_relay", "amb_pa", "amb_creak", "amb_locker", "amb_cart", "amb_tv",
-               "party_music", "partygoer_giggle"]
+               "party_music", "partygoer_giggle", "amb_oof", "amb_server", "noob_crack", "dither_hatch", "dither_chase"]
 # Several files behind one sound event: Minecraft picks one each time.
 VARIANTS = {"amb_murmur": ["amb_murmur", "amb_murmur_2"]}
 STREAMED = {"ambient_hum", "clown_music", "party_music"}
@@ -1287,6 +1414,8 @@ SUBTITLES = {
     "amb_murmur": "Someone talking, far away", "amb_relay": "Something clicks in the walls", "amb_pa": "An announcement",
     "amb_creak": "Wood creaks", "amb_locker": "A locker slams", "amb_cart": "A cart rattles", "amb_tv": "Static behind a door",
     "party_music": "A party, next door", "partygoer_giggle": "Someone giggles =)",
+    "amb_oof": "Plastic falls over, far away", "amb_server": "An empty server hums", "noob_crack": "Plastic cracks",
+    "dither_hatch": "Something hatches", "dither_chase": "Signal screeching",
 }
 
 
@@ -1297,7 +1426,7 @@ SIMPLE = ["yellow_wallpaper", "wet_carpet", "ceiling_tile", "backrooms_concrete"
           "office_wall", "carnival_stripe",
           "stained_ceiling_tile", "ceiling_vent", "stained_wallpaper", "rotten_carpet", "apartment_wallpaper",
           "apartment_carpet", "linoleum", "hospital_wall", "nursery_wallpaper", "playroom_carpet", "cardboard_box",
-          "parking_line", "terminal_carpet", "mall_tile", "waiting_room_wall", "party_carpet", "party_wallpaper",
+          "parking_line", "terminal_carpet", "mall_tile", "waiting_room_wall", "party_carpet", "party_wallpaper", "sky_panel",
           "substrate"]  # substrate last: it has no loot table
 LIGHTS = ["fluorescent_light", "emergency_light"]
 FACING = ["dead_computer", "console", "locker", "chalkboard"]
@@ -1307,8 +1436,9 @@ FIXTURES = [("outlet", [5, 3, 11, 13]), ("wall_vent", [2, 2, 14, 14]), ("exit_si
 CUTOUT = {"smiley_decal"}
 DOORS = ["hotel_door", "exit_door", "hub_door", "party_exit_door"]
 BALLOONS = ["balloon_red", "balloon_yellow", "balloon_blue"]
+STUDDED = ["baseplate", "spawn_pad", "plastic_red", "plastic_blue", "plastic_yellow", "plastic_green", "plastic_grey", "plastic_white"]
 EGGS = ["bacteria", "smiler", "crawler", "skin_stealer", "duller", "hound", "deathmoth", "void_phantom", "faceling",
-        "thing_on_nine", "pool_creature", "clown", "librarian", "redacted", "partygoer"]
+        "thing_on_nine", "pool_creature", "clown", "librarian", "redacted", "partygoer", "noob", "dither"]
 ROT = {"north": 0, "east": 90, "south": 180, "west": 270}
 
 LEVELS = [  # (biome, fog colour) in BackroomsLevel order
@@ -1320,7 +1450,7 @@ LEVELS = [  # (biome, fog colour) in BackroomsLevel order
     # 2.0, appended (they live on negative X)
     ("level_0_2", 0x5E5228), ("level_13", 0x5C5440), ("level_14", 0x9AA89A), ("level_18", 0x2A2638),
     ("level_19", 0x231A12), ("level_20", 0x2E2516), ("level_21", 0x0C1018), ("level_52", 0x8C8670),
-    ("level_64", 0x5E564A), ("level_283", 0x77735F), ("level_fun", 0xF2D6E4),
+    ("level_64", 0x5E564A), ("level_283", 0x77735F), ("level_fun", 0xF2D6E4), ("level_brick", 0x9CC8EE),
 ]
 
 
@@ -1379,6 +1509,11 @@ def models():
                    bm, n + ".json")
         write_json({"variants": {f"facing={f}": {"model": b(n), "y": r} if r else {"model": b(n)} for f, r in ROT.items()}}, bs, n + ".json")
         write_json({"parent": "minecraft:item/generated", "textures": {"layer0": b(n)}}, im, n + ".json")
+    for n in STUDDED:
+        write_json({"variants": {"": {"model": b(n)}}}, bs, n + ".json")
+        write_json({"parent": "minecraft:block/cube_bottom_top",
+                    "textures": {"top": b(n + "_top"), "side": b(n + "_side"), "bottom": b(n + "_bottom")}}, bm, n + ".json")
+        write_json({"parent": b(n)}, im, n + ".json")
     for n in BALLOONS:
         write_json({"variants": {"": {"model": b(n)}}}, bs, n + ".json")
         write_json({"parent": "minecraft:block/block", "textures": {"b": b(n), "particle": b(n)}, "elements": [
@@ -1403,7 +1538,7 @@ def models():
         write_json({"parent": "minecraft:item/template_spawn_egg"}, im, e + "_spawn_egg.json")
 
     loot = os.path.join(DATA, "loot_table", "blocks")
-    for n in SIMPLE[:-1] + LIGHTS + FACING + [f for f, _ in FIXTURES] + BALLOONS + ["pipe", "streamer"]:
+    for n in SIMPLE[:-1] + LIGHTS + FACING + [f for f, _ in FIXTURES] + BALLOONS + STUDDED + ["pipe", "streamer"]:
         write_json({"type": "minecraft:block", "pools": [{"rolls": 1, "bonus_rolls": 0,
                     "entries": [{"type": "minecraft:item", "name": f"{NS}:{n}"}],
                     "conditions": [{"condition": "minecraft:survives_explosion"}]}]}, loot, n + ".json")
@@ -1439,13 +1574,17 @@ def lang():
         "party_carpet": "Party Carpet", "party_wallpaper": "Party Wallpaper", "balloon_red": "Red Balloon",
         "balloon_yellow": "Yellow Balloon", "balloon_blue": "Blue Balloon", "streamer": "Streamer",
         "smiley_decal": "Smiley =)", "party_exit_door": "Party Wallpaper",
+        "baseplate": "Baseplate", "sky_panel": "Sky", "spawn_pad": "Spawn Pad", "plastic_red": "Red Plastic Brick",
+        "plastic_blue": "Blue Plastic Brick", "plastic_yellow": "Yellow Plastic Brick", "plastic_green": "Green Plastic Brick",
+        "plastic_grey": "Grey Plastic Brick", "plastic_white": "White Plastic Brick",
     }
     for k, v in names.items():
         L[f"block.{NS}.{k}"] = v
     ent = {"bacteria": "Bacteria", "smiler": "Smiler", "crawler": "Crawler", "skin_stealer": "Skin-Stealer",
            "duller": "Duller", "hound": "Hound", "deathmoth": "Deathmoth", "void_phantom": "Phantom",
            "faceling": "Faceling", "thing_on_nine": "The Thing on Level 9", "pool_creature": "Something in the Water",
-           "clown": "Clown", "librarian": "Librarian", "redacted": "[REDACTED]", "apparition": "...", "partygoer": "Partygoer"}
+           "clown": "Clown", "librarian": "Librarian", "redacted": "[REDACTED]", "apparition": "...", "partygoer": "Partygoer",
+           "noob": "Noob", "dither": "The Dither"}
     for k, v in ent.items():
         L[f"entity.{NS}.{k}"] = v
         if k != "apparition":

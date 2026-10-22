@@ -344,5 +344,50 @@
         "stream": false
       }
     ]
+  },
+  "amb_oof": {
+    "subtitle": "subtitles.voidclip.amb_oof",
+    "sounds": [
+      {
+        "name": "voidclip:amb_oof",
+        "stream": false
+      }
+    ]
+  },
+  "amb_server": {
+    "subtitle": "subtitles.voidclip.amb_server",
+    "sounds": [
+      {
+        "name": "voidclip:amb_server",
+        "stream": false
+      }
+    ]
+  },
+  "noob_crack": {
+    "subtitle": "subtitles.voidclip.noob_crack",
+    "sounds": [
+      {
+        "name": "voidclip:noob_crack",
+        "stream": false
+      }
+    ]
+  },
+  "dither_hatch": {
+    "subtitle": "subtitles.voidclip.dither_hatch",
+    "sounds": [
+      {
+        "name": "voidclip:dither_hatch",
+        "stream": false
+      }
+    ]
+  },
+  "dither_chase": {
+    "subtitle": "subtitles.voidclip.dither_chase",
+    "sounds": [
+      {
+        "name": "voidclip:dither_chase",
+        "stream": false
+      }
+    ]
   }
 }

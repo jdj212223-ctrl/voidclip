@@ -55,6 +55,10 @@ public final class NoclipManager {
         if (here == BackroomsLevel.LEVEL_0 && player.getRandom().nextDouble() < VoidConfig.COMMON.levelFunChance.get()) {
             return BackroomsLevel.LEVEL_FUN;
         }
+        // And out of Level 0.2, sometimes, into a game nobody plays any more.
+        if (here == BackroomsLevel.LEVEL_0_2 && player.getRandom().nextDouble() < VoidConfig.COMMON.levelBrickChance.get()) {
+            return BackroomsLevel.LEVEL_BRICK;
+        }
         return here.next();
     }
 

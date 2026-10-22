@@ -61,6 +61,8 @@ public final class Director {
             case LEVEL_283 -> new Rule(ModEntities.FACELING, 0.15, 2, 10, 24, 1, false, false);
             // They were waiting for you. =)
             case LEVEL_FUN -> new Rule(ModEntities.PARTYGOER, 0.2, 4, 14, 30, 1, false, false);
+            // Placed around the map. Nobody placed them.
+            case LEVEL_BRICK -> new Rule(ModEntities.NOOB, 0.45, 10, 14, 44, 1, false, false);
             default -> null; // 324 has nothing. That's the point. 21 has the announcements.
         };
     }

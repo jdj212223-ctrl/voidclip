@@ -27,6 +27,8 @@ public final class VoidConfig {
         public final ModConfigSpec.DoubleValue swimChancePerTick;
         public final ModConfigSpec.IntValue noclipCooldown;
         public final ModConfigSpec.DoubleValue levelFunChance;
+        public final ModConfigSpec.DoubleValue levelBrickChance;
+        public final ModConfigSpec.IntValue brickHatchSeconds;
         public final ModConfigSpec.BooleanValue creativeNoclip;
         public final ModConfigSpec.IntValue stayTraumaTicks;
         public final ModConfigSpec.BooleanValue overworldBleed;
@@ -49,6 +51,10 @@ public final class VoidConfig {
                     .defineInRange("noclipCooldown", 20 * 60, 0, Integer.MAX_VALUE);
             levelFunChance = b.comment("Chance that noclipping out of Level 0 lands you in Level Fun instead of going deeper.")
                     .defineInRange("levelFunChance", 0.04, 0.0, 1.0);
+            levelBrickChance = b.comment("Chance that noclipping out of Level 0.2 lands you in Level Brick instead of going deeper.")
+                    .defineInRange("levelBrickChance", 0.03, 0.0, 1.0);
+            brickHatchSeconds = b.comment("Seconds in Level Brick before a Noob hatches. Each trauma stack takes 40 s off; never under 240.")
+                    .defineInRange("brickHatchSeconds", 540, 90, 36000);
             creativeNoclip = b.comment("Allow creative-mode players to noclip naturally.")
                     .define("creativeNoclip", false);
             b.pop();

@@ -80,6 +80,21 @@ public final class ModBlocks {
         return simple(name, BlockBehaviour.Properties.of().mapColor(color).instabreak().sound(SoundType.WOOL).noCollission().noOcclusion());
     }
 
+    // Level Brick: plastic, studded, lit from everywhere at once.
+    private static BlockBehaviour.Properties plastic(MapColor color) {
+        return BlockBehaviour.Properties.of().mapColor(color).strength(1.2f, 6f).sound(SoundType.BAMBOO_WOOD);
+    }
+
+    public static final DeferredBlock<Block> BASEPLATE = simple("baseplate", plastic(MapColor.COLOR_LIGHT_GRAY).lightLevel(s -> 15));
+    public static final DeferredBlock<Block> SKY_PANEL = simple("sky_panel", plastic(MapColor.COLOR_LIGHT_BLUE).lightLevel(s -> 15));
+    public static final DeferredBlock<Block> SPAWN_PAD = simple("spawn_pad", plastic(MapColor.COLOR_GRAY).lightLevel(s -> 6));
+    public static final DeferredBlock<Block> PLASTIC_RED = simple("plastic_red", plastic(MapColor.COLOR_RED));
+    public static final DeferredBlock<Block> PLASTIC_BLUE = simple("plastic_blue", plastic(MapColor.COLOR_BLUE));
+    public static final DeferredBlock<Block> PLASTIC_YELLOW = simple("plastic_yellow", plastic(MapColor.COLOR_YELLOW));
+    public static final DeferredBlock<Block> PLASTIC_GREEN = simple("plastic_green", plastic(MapColor.COLOR_GREEN));
+    public static final DeferredBlock<Block> PLASTIC_GREY = simple("plastic_grey", plastic(MapColor.STONE));
+    public static final DeferredBlock<Block> PLASTIC_WHITE = simple("plastic_white", plastic(MapColor.SNOW));
+
     public static final DeferredBlock<RotatedPillarBlock> PIPE = withItem(BLOCKS.registerBlock("pipe", RotatedPillarBlock::new,
             props(MapColor.METAL, SoundType.COPPER)));
 

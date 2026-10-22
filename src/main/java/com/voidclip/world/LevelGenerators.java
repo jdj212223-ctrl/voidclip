@@ -82,6 +82,7 @@ public final class LevelGenerators {
             case LEVEL_64 -> mall(g, wx, wz);
             case LEVEL_283 -> waitingRooms(g, wx, wz);
             case LEVEL_FUN -> party(g, wx, wz);
+            case LEVEL_BRICK -> brick(g, wx, wz);
         }
     }
 
@@ -761,6 +762,101 @@ public final class LevelGenerators {
         }
     }
 
+    // ---------------------------------------------------------------- level brick
+
+    private static void brick(G g, int wx, int wz) {
+        int h = BackroomsLevel.LEVEL_BRICK.height();
+        int t = 96;
+        int ox = Math.floorMod(wx, t), oz = Math.floorMod(wz, t);
+        int tx = Math.floorDiv(wx, t), tz = Math.floorDiv(wz, t);
+        g.shell(wx, wz, h, P.BASEPLATE, P.CONCRETE, P.SKY);
+        floatingPart(g, wx, wz);
+        double kind = g.r(tx, tz, 8001);
+        if (kind < 0.35) return; // nothing. As far as you can see.
+        if (kind < 0.55) {
+            // Spawn pads, in a row, for players who aren't coming.
+            if (oz >= 44 && oz <= 49 && ox >= 20 && ox <= 75 && Math.floorMod(ox - 20, 12) <= 5) g.set(wx, FLOOR + 1, wz, P.SPAWN_PAD);
+            // A door standing on its own in a frame, as if someone placed it and logged off.
+            if (oz == 60 && ox >= 47 && ox <= 49 && g.r(tx, tz, 8002) < 0.45) {
+                if (ox == 48) g.door(wx, wz, g.r(tx, tz, 8002) < 0.3 ? P.EXIT : P.HUB_DOOR, Direction.SOUTH);
+                else g.fill(wx, wz, FLOOR + 1, FLOOR + 2, P.PLASTIC_GREY);
+                g.set(wx, FLOOR + 3, wz, P.PLASTIC_GREY);
+            }
+        } else if (kind < 0.7) {
+            obby(g, wx, wz, ox, oz);
+        } else if (kind < 0.86) {
+            freeModelHouse(g, wx, wz, ox, oz, tx, tz);
+        } else {
+            // Someone started building here.
+            int bx = Math.floorDiv(ox, 6), bz = Math.floorDiv(oz, 6);
+            double v = g.r(tx * 16 + bx, tz * 16 + bz, 8003);
+            if (v < 0.18 && Math.floorMod(ox, 6) < 4 && Math.floorMod(oz, 6) < 2) {
+                int hgt = 1 + (int) (g.r(tx * 16 + bx, tz * 16 + bz, 8004) * 4);
+                g.fill(wx, wz, FLOOR + 1, FLOOR + hgt, plastic(v * 5.5));
+            }
+        }
+    }
+
+    private static BlockState plastic(double v) {
+        int i = (int) Math.floor(Math.abs(v) * 6) % 6;
+        return switch (i) {
+            case 0 -> P.PLASTIC_RED;
+            case 1 -> P.PLASTIC_BLUE;
+            case 2 -> P.PLASTIC_YELLOW;
+            case 3 -> P.PLASTIC_GREEN;
+            case 4 -> P.PLASTIC_WHITE;
+            default -> P.PLASTIC_GREY;
+        };
+    }
+
+    /** Unanchored parts, hanging where they were dropped. Gravity was never turned on. */
+    private static void floatingPart(G g, int wx, int wz) {
+        int cx = Math.floorDiv(wx, 12), cz = Math.floorDiv(wz, 12);
+        double v = g.r(cx, cz, 8010);
+        if (v > 0.22) return;
+        int ox = Math.floorMod(wx, 12), oz = Math.floorMod(wz, 12);
+        int w = 2 + (int) (g.r(cx, cz, 8011) * 5), d = 1 + (int) (g.r(cx, cz, 8012) * 3);
+        int y = FLOOR + 4 + (int) (g.r(cx, cz, 8013) * 30);
+        int thick = 1 + (int) (g.r(cx, cz, 8014) * 2);
+        if (ox >= 3 && ox < 3 + w && oz >= 4 && oz < 4 + d) g.fill(wx, wz, y, y + thick - 1, plastic(g.r(cx, cz, 8015)));
+    }
+
+    /** An obby. Every checkpoint reached by nobody. */
+    private static void obby(G g, int wx, int wz, int ox, int oz) {
+        if (oz < 40 || oz > 52 || ox < 8 || ox > 88) return;
+        int step = (ox - 8) / 4, within = (ox - 8) % 4;
+        int y = FLOOR + 1 + Math.min(step, 14);
+        boolean platform = within < 2 && (oz == 45 || oz == 46);
+        boolean wide = ox >= 84 && oz >= 42 && oz <= 50; // the last one, with a flag nobody will see
+        if (wide) {
+            g.set(wx, FLOOR + 15, wz, P.PLASTIC_GREEN);
+            if (ox == 86 && oz == 46) g.fill(wx, wz, FLOOR + 16, FLOOR + 20, P.PLASTIC_WHITE);
+            if (ox == 87 && oz == 46) g.fill(wx, wz, FLOOR + 19, FLOOR + 20, P.PLASTIC_RED);
+        } else if (platform) {
+            g.set(wx, y, wz, step % 3 == 2 ? P.PLASTIC_RED : P.PLASTIC_BLUE);
+        }
+    }
+
+    /** A house someone downloaded and dropped in. Walls, a roof, a door hole. The only place it can't see you. */
+    private static void freeModelHouse(G g, int wx, int wz, int ox, int oz, int tx, int tz) {
+        int x0 = 40, x1 = 54, z0 = 40, z1 = 52, wallTop = FLOOR + 5;
+        if (ox < x0 || ox > x1 || oz < z0 || oz > z1) return;
+        boolean edge = ox == x0 || ox == x1 || oz == z0 || oz == z1;
+        g.set(wx, FLOOR, wz, P.PLASTIC_WHITE);
+        g.set(wx, wallTop + 1, wz, P.PLASTIC_RED); // the roof
+        if (!edge) {
+            if (ox == 47 && oz == 47) g.set(wx, FLOOR + 1, wz, P.PLASTIC_GREY); // a table with nothing on it
+            return;
+        }
+        g.fill(wx, wz, FLOOR + 1, wallTop, P.PLASTIC_WHITE);
+        if (oz == z1 && (ox == 46 || ox == 47)) g.fill(wx, wz, FLOOR + 1, FLOOR + 2, Blocks.AIR.defaultBlockState());
+        else if ((ox == x0 || ox == x1) && (oz == 45 || oz == 46)) g.fill(wx, wz, FLOOR + 2, FLOOR + 3, Blocks.GLASS.defaultBlockState());
+        else if (oz == z0 && ox == 47) {
+            double v = g.r(tx, tz, 8020);
+            if (v < 0.5) g.door(wx, wz, v < 0.38 ? P.EXIT : P.HUB_DOOR, Direction.SOUTH);
+        }
+    }
+
     // ================================================================ machinery
 
     /** Lazily resolved block states. Only touched after registries are frozen. */
@@ -816,6 +912,15 @@ public final class LevelGenerators {
         static final BlockState STREAMER = ModBlocks.STREAMER.get().defaultBlockState();
         static final BlockState SMILEY = ModBlocks.SMILEY_DECAL.get().defaultBlockState();
         static final BlockState PARTY_EXIT = ModBlocks.PARTY_EXIT_DOOR.get().defaultBlockState();
+        static final BlockState BASEPLATE = ModBlocks.BASEPLATE.get().defaultBlockState();
+        static final BlockState SKY = ModBlocks.SKY_PANEL.get().defaultBlockState();
+        static final BlockState SPAWN_PAD = ModBlocks.SPAWN_PAD.get().defaultBlockState();
+        static final BlockState PLASTIC_RED = ModBlocks.PLASTIC_RED.get().defaultBlockState();
+        static final BlockState PLASTIC_BLUE = ModBlocks.PLASTIC_BLUE.get().defaultBlockState();
+        static final BlockState PLASTIC_YELLOW = ModBlocks.PLASTIC_YELLOW.get().defaultBlockState();
+        static final BlockState PLASTIC_GREEN = ModBlocks.PLASTIC_GREEN.get().defaultBlockState();
+        static final BlockState PLASTIC_GREY = ModBlocks.PLASTIC_GREY.get().defaultBlockState();
+        static final BlockState PLASTIC_WHITE = ModBlocks.PLASTIC_WHITE.get().defaultBlockState();
         static final BlockState WATER = Blocks.WATER.defaultBlockState();
         static final BlockState BLACK = Blocks.BLACK_CONCRETE.defaultBlockState();
     }

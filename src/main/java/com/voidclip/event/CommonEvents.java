@@ -9,6 +9,7 @@ import com.voidclip.data.TraumaManager;
 import com.voidclip.entity.BackroomsMonster;
 import com.voidclip.entity.Director;
 import com.voidclip.entity.GrabManager;
+import com.voidclip.entity.Hatch;
 import com.voidclip.entity.Mimicry;
 import com.voidclip.level.BackroomsLevel;
 import com.voidclip.noclip.NoclipManager;
@@ -44,6 +45,7 @@ public final class CommonEvents {
         NoclipManager.tick(p);
         GrabManager.tick(p);
         NoclipTracker.tick(p);
+        Hatch.tick(p);
         if (!BackroomsLevel.isBackrooms(p.level())) return;
 
         TraumaData d = TraumaManager.get(p);
@@ -80,6 +82,7 @@ public final class CommonEvents {
         GrabManager.clear(e.getEntity());
         NoclipTracker.clear(e.getEntity());
         Mimicry.loggedOut(e.getEntity().getUUID());
+        Hatch.clear(e.getEntity().getUUID());
     }
 
     @SubscribeEvent

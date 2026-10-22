@@ -2,13 +2,16 @@ package com.voidclip.client;
 
 import com.voidclip.VoidClip;
 import com.voidclip.client.gui.Overlays;
+import com.voidclip.client.model.DitherModel;
 import com.voidclip.client.model.GauntModel;
 import com.voidclip.client.model.HoundModel;
 import com.voidclip.client.model.MothModel;
 import com.voidclip.client.render.ApparitionRenderer;
+import com.voidclip.client.render.DitherRenderer;
 import com.voidclip.client.render.GauntRenderer;
 import com.voidclip.client.render.HoundRenderer;
 import com.voidclip.client.render.MothRenderer;
+import com.voidclip.client.render.NoobRenderer;
 import com.voidclip.client.render.NothingRenderer;
 import com.voidclip.client.render.SkinStealerRenderer;
 import com.voidclip.client.render.SmilerRenderer;
@@ -36,6 +39,7 @@ public final class ClientSetup {
         e.registerLayerDefinition(GauntModel.LAYER, GauntModel::createBodyLayer);
         e.registerLayerDefinition(HoundModel.LAYER, HoundModel::createBodyLayer);
         e.registerLayerDefinition(MothModel.LAYER, MothModel::createBodyLayer);
+        e.registerLayerDefinition(DitherModel.LAYER, DitherModel::createBodyLayer);
     }
 
     @SubscribeEvent
@@ -55,6 +59,8 @@ public final class ClientSetup {
         e.registerEntityRenderer(ModEntities.LIBRARIAN.get(), c -> new GauntRenderer<>(c, tex("librarian"), 1.5f, false));
         e.registerEntityRenderer(ModEntities.REDACTED.get(), c -> new GauntRenderer<>(c, tex("redacted"), 0.97f, false));
         e.registerEntityRenderer(ModEntities.PARTYGOER.get(), c -> new GauntRenderer<>(c, tex("partygoer"), 0.95f, false));
+        e.registerEntityRenderer(ModEntities.NOOB.get(), NoobRenderer::new);
+        e.registerEntityRenderer(ModEntities.DITHER.get(), DitherRenderer::new);
         e.registerEntityRenderer(ModEntities.APPARITION.get(), ApparitionRenderer::new);
     }
 

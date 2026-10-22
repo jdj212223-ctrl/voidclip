@@ -13,6 +13,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTest;
+import net.minecraft.gametest.framework.GameTestAssertException;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.LevelHeightAccessor;
@@ -26,6 +27,9 @@ import net.minecraft.world.level.biome.BiomeSource;
 import net.minecraft.world.level.block.state.BlockState;
 import com.voidclip.block.HubDoorBlock;
 
+import com.voidclip.entity.Dither;
+import com.voidclip.entity.Hatch;
+import com.voidclip.entity.Noob;
 import com.voidclip.entity.SkinStealer;
 import com.voidclip.registry.ModBlocks;
 import com.voidclip.registry.ModEntities;
@@ -132,14 +136,17 @@ public class BackroomsGameTests {
         }
         List<BackroomsLevel> chain = BackroomsLevel.CHAIN;
         if (chain.get(chain.size() - 1) != BackroomsLevel.LEVEL_END) throw new IllegalStateException("Level ! must be last");
-        if (chain.contains(BackroomsLevel.HUB) || chain.contains(BackroomsLevel.LEVEL_FUN) || new HashSet<>(chain).size() != chain.size()
-                || chain.size() != BackroomsLevel.values().length - 2) {
-            throw new IllegalStateException("chain must hold every level but the hub and Level Fun, once: " + chain);
+        Set<BackroomsLevel> offChain = Set.of(BackroomsLevel.HUB, BackroomsLevel.LEVEL_FUN, BackroomsLevel.LEVEL_BRICK);
+        if (chain.stream().anyMatch(offChain::contains) || new HashSet<>(chain).size() != chain.size()
+                || chain.size() != BackroomsLevel.values().length - offChain.size()) {
+            throw new IllegalStateException("chain must hold every level but the hub, Fun and Brick, once: " + chain);
         }
         if (BackroomsLevel.HUB_DOORS.size() > 38) throw new IllegalStateException("the hub only has 38 door slots");
         // Level Fun is off to the side: you fall into it, and out of it further down.
         if (!chain.contains(BackroomsLevel.LEVEL_FUN.next())) throw new IllegalStateException("Level Fun leads nowhere");
         if (BackroomsLevel.byId("fun") != BackroomsLevel.LEVEL_FUN) throw new IllegalStateException("Level Fun can't be named");
+        if (!chain.contains(BackroomsLevel.LEVEL_BRICK.next())) throw new IllegalStateException("Level Brick leads nowhere");
+        if (BackroomsLevel.byId("brick") != BackroomsLevel.LEVEL_BRICK) throw new IllegalStateException("Level Brick can't be named");
         for (BackroomsLevel l : chain) {
             if (l != BackroomsLevel.LEVEL_END && l.next() == l) throw new IllegalStateException(l.displayName() + " leads nowhere");
             if (BackroomsLevel.byId(l.id()) != l) throw new IllegalStateException(l.displayName() + " can't be named");
@@ -192,8 +199,41 @@ public class BackroomsGameTests {
         helper.succeed();
     }
 
+    /** Level Brick: the clock runs out, a Noob nearby cracks for five seconds, and the Dither comes out after you. */
+    @GameTest(template = "empty", timeoutTicks = 400, batch = "hatch")
+    public static void aNoobHatches(GameTestHelper helper) {
+        ServerPlayer player = helper.makeMockServerPlayerInLevel();
+        player.setGameMode(GameType.SURVIVAL);
+        player.setInvulnerable(true); // it will catch a mock player that can't run; the test is about the hatch
+        player.moveTo(helper.absoluteVec(new Vec3(0.5, 2, 0.5)));
+        ChunkPos centre = new ChunkPos(player.blockPosition());
+        for (int dx = -1; dx <= 1; dx++) for (int dz = -1; dz <= 1; dz++) helper.getLevel().setChunkForced(centre.x + dx, centre.z + dz, true);
+        // Neighbouring tests have Noobs too; this test needs the hatch to pick its own.
+        helper.getLevel().getEntitiesOfClass(Noob.class, player.getBoundingBox().inflate(64)).forEach(Noob::discard);
+        Noob noob = helper.spawn(ModEntities.NOOB.get(), new Vec3(4.5, 2, 0.5));
+        Hatch.set(player, Hatch.limit(player) - Hatch.CRACK - 2);
+        if (!Hatch.uneasy(player)) throw new IllegalStateException("a minute before, they should be looking");
+        helper.onEachTick(() -> Hatch.step(player));
+        helper.runAfterDelay(20, () -> {
+            if (!noob.isAlive() || !noob.cracking()) throw new IllegalStateException("the Noob should be cracking");
+        });
+        helper.succeedWhen(() -> {
+            if (noob.isAlive()) throw new GameTestAssertException("the Noob should have hatched (crack=" + noob.crack() + ")");
+            // Other tests run close by and have Dithers of their own; this one's is the one after this player.
+            List<Dither> all = helper.getLevel().getEntitiesOfClass(Dither.class, player.getBoundingBox().inflate(64));
+            List<Dither> out = all.stream().filter(d -> d.getTarget() == player).toList();
+            if (out.size() != 1) {
+                throw new GameTestAssertException("expected one Dither after the player, got " + out.size() + " of " + all.size()
+                        + " " + all.stream().map(d -> String.valueOf(d.getTarget())).toList());
+            }
+            out.get(0).discard();
+            Hatch.clear(player.getUUID());
+            for (int dx = -1; dx <= 1; dx++) for (int dz = -1; dz <= 1; dz++) helper.getLevel().setChunkForced(centre.x + dx, centre.z + dz, false);
+        });
+    }
+
     /** Every inhabitant, ticked for ten seconds next to a survival player. Anything that throws fails the run. */
-    @GameTest(template = "empty", timeoutTicks = 400)
+    @GameTest(template = "empty", timeoutTicks = 400, batch = "entities")
     public static void everyEntityTicks(GameTestHelper helper) {
         ServerPlayer player = helper.makeMockServerPlayerInLevel();
         player.setGameMode(GameType.SURVIVAL);
@@ -203,7 +243,7 @@ public class BackroomsGameTests {
                 ModEntities.SKIN_STEALER.get(), ModEntities.DULLER.get(), ModEntities.HOUND.get(), ModEntities.DEATHMOTH.get(),
                 ModEntities.VOID_PHANTOM.get(), ModEntities.FACELING.get(), ModEntities.THING_ON_NINE.get(),
                 ModEntities.POOL_CREATURE.get(), ModEntities.CLOWN.get(), ModEntities.LIBRARIAN.get(), ModEntities.REDACTED.get(),
-                ModEntities.PARTYGOER.get());
+                ModEntities.PARTYGOER.get(), ModEntities.NOOB.get(), ModEntities.DITHER.get());
         // Test positions are arbitrary; make sure everything spawned here actually ticks.
         ChunkPos centre = new ChunkPos(player.blockPosition());
         for (int dx = -1; dx <= 1; dx++) for (int dz = -1; dz <= 1; dz++) helper.getLevel().setChunkForced(centre.x + dx, centre.z + dz, true);

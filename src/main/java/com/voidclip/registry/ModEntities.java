@@ -6,10 +6,12 @@ import com.voidclip.entity.Bacteria;
 import com.voidclip.entity.Clown;
 import com.voidclip.entity.Crawler;
 import com.voidclip.entity.Deathmoth;
+import com.voidclip.entity.Dither;
 import com.voidclip.entity.Duller;
 import com.voidclip.entity.Faceling;
 import com.voidclip.entity.Hound;
 import com.voidclip.entity.Librarian;
+import com.voidclip.entity.Noob;
 import com.voidclip.entity.Partygoer;
 import com.voidclip.entity.PoolCreature;
 import com.voidclip.entity.Redacted;
@@ -51,6 +53,9 @@ public final class ModEntities {
     public static final DeferredHolder<EntityType<?>, EntityType<Redacted>> REDACTED = reg("redacted", monster(Redacted::new, 0.6f, 2.3f).fireImmune());
 
     public static final DeferredHolder<EntityType<?>, EntityType<Partygoer>> PARTYGOER = reg("partygoer", monster(Partygoer::new, 0.6f, 2.2f));
+
+    public static final DeferredHolder<EntityType<?>, EntityType<Noob>> NOOB = reg("noob", monster(Noob::new, 0.6f, 1.95f));
+    public static final DeferredHolder<EntityType<?>, EntityType<Dither>> DITHER = reg("dither", monster(Dither::new, 0.9f, 3.1f).fireImmune());
 
     /** Client-only. Never spawned by the server. Lives in dark corners for a second at a time. */
     public static final DeferredHolder<EntityType<?>, EntityType<Apparition>> APPARITION = reg("apparition",

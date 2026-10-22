@@ -107,7 +107,11 @@ public enum BackroomsLevel {
     // Not in the chain. You don't go down into it; it happens to you, from Level 0, or through one hub door.
     LEVEL_FUN("fun", 5, 0xF2D6E4, 44f, 0.3f,
             EchoProfile.reverb(1.8f, 0.7f, 0.9f, 1.3f).shape(0.8f, 0.8f, 0.9f).delays(0.015f, 0.025f).muffle(0.9f)
-                    .taps(new int[]{8}, new float[]{0.22f}).voice(0.35f, 0.35f).build());
+                    .taps(new int[]{8}, new float[]{0.22f}).voice(0.35f, 0.35f).build()),
+    // 2.1. Off the chain too. A brick game nobody has joined in years: sunny, flat, plastic, deserted.
+    LEVEL_BRICK("brick", 48, 0x9CC8EE, 140f, 0.06f,
+            EchoProfile.reverb(0.9f, 0.9f, 0.2f, 0.5f).shape(0.3f, 0.4f, 1.2f).delays(0.12f, 0.1f).gain(0.3f)
+                    .taps(new int[]{30}, new float[]{0.12f}).voice(1.5f, 0.2f).build());
 
     public static final int BAND = 1 << 20;
     public static final ResourceKey<Level> DIMENSION = ResourceKey.create(Registries.DIMENSION, VoidClip.id("the_backrooms"));
@@ -120,7 +124,7 @@ public enum BackroomsLevel {
             LEVEL_188, LEVEL_283, LEVEL_324, LEVEL_999, LEVEL_3999, LEVEL_END);
     /** What the hub's doors open onto, in wall order: the chain, then the party. */
     public static final List<BackroomsLevel> HUB_DOORS = java.util.stream.Stream.concat(CHAIN.stream(),
-            java.util.stream.Stream.of(LEVEL_FUN)).toList();
+            java.util.stream.Stream.of(LEVEL_FUN, LEVEL_BRICK)).toList();
     /** Ordinals up to and including HUB own bands 0..HUB; anything later owns bands -1, -2, ... */
     private static final BackroomsLevel[] VALUES = values();
 
@@ -150,7 +154,8 @@ public enum BackroomsLevel {
     /** Null means dry. Only one level is dry. */
     @Nullable public EchoProfile echo() { return echo; }
     public String biomeName() { return this == LEVEL_END ? "level_end" : this == HUB ? "hub" : "level_" + id.replace('.', '_'); }
-    public String displayName() { return this == HUB ? "The Hub" : this == LEVEL_FUN ? "Level Fun =)" : "Level " + id; }
+    public String displayName() { return this == HUB ? "The Hub" : this == LEVEL_FUN ? "Level Fun =)"
+            : this == LEVEL_BRICK ? "Level Brick" : "Level " + id; }
 
     /** Which 2^20-wide stripe of X this level owns. The first twenty kept their 0.1 positions. */
     public int band() { return ordinal() <= HUB.ordinal() ? ordinal() : HUB.ordinal() - ordinal(); }
@@ -162,6 +167,7 @@ public enum BackroomsLevel {
 
     public BackroomsLevel next() {
         if (this == LEVEL_FUN) return LEVEL_0_2; // the party lets you go eventually. Further down.
+        if (this == LEVEL_BRICK) return LEVEL_1; // the server shuts down around you
         int i = chainIndex();
         if (i < 0) return LEVEL_0;
         return CHAIN.get(Math.min(i + 1, CHAIN.size() - 1));
