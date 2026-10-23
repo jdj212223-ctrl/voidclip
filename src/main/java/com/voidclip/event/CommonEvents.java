@@ -7,6 +7,7 @@ import com.voidclip.command.VoidClipCommand;
 import com.voidclip.data.TraumaData;
 import com.voidclip.data.TraumaManager;
 import com.voidclip.entity.BackroomsMonster;
+import com.voidclip.entity.CakeCurse;
 import com.voidclip.entity.Director;
 import com.voidclip.entity.GrabManager;
 import com.voidclip.entity.Hatch;
@@ -14,6 +15,7 @@ import com.voidclip.entity.Mimicry;
 import com.voidclip.level.BackroomsLevel;
 import com.voidclip.noclip.NoclipManager;
 import com.voidclip.noclip.NoclipTracker;
+import com.voidclip.registry.ModDamageTypes;
 import com.voidclip.registry.ModSounds;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.server.level.ServerLevel;
@@ -46,6 +48,7 @@ public final class CommonEvents {
         GrabManager.tick(p);
         NoclipTracker.tick(p);
         Hatch.tick(p);
+        CakeCurse.tick(p);
         if (!BackroomsLevel.isBackrooms(p.level())) return;
 
         TraumaData d = TraumaManager.get(p);
@@ -115,6 +118,10 @@ public final class CommonEvents {
     public static void death(LivingDeathEvent e) {
         LivingEntity dead = e.getEntity();
         if (!(dead.level() instanceof ServerLevel level)) return;
+        // Killed at the party, by the party: you're the cake now.
+        if (dead instanceof ServerPlayer p && (e.getSource().is(ModDamageTypes.PARTY) || e.getSource().is(ModDamageTypes.CAKED))) {
+            CakeCurse.leaveCake(p);
+        }
         if (dead instanceof ServerPlayer p && BackroomsLevel.isBackrooms(level)) {
             TraumaManager.get(p).diedInside = true;
             NoclipManager.clear(p);

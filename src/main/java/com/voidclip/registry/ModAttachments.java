@@ -20,5 +20,9 @@ public final class ModAttachments {
     public static final Supplier<AttachmentType<Boolean>> VOICE_MIMIC_OPT_OUT = ATTACHMENTS.register("voice_mimic_opt_out",
             () -> AttachmentType.builder(() -> false).serialize(Codec.BOOL).copyOnDeath().build());
 
+    /** Ticks until the player is cake. Not copied across death: by then it has already happened. */
+    public static final Supplier<AttachmentType<Integer>> CAKE_CURSE = ATTACHMENTS.register("cake_curse",
+            () -> AttachmentType.builder(() -> 0).serialize(Codec.INT).build());
+
     private ModAttachments() {}
 }

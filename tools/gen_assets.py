@@ -1514,6 +1514,10 @@ def models():
         write_json({"parent": "minecraft:block/cube_bottom_top",
                     "textures": {"top": b(n + "_top"), "side": b(n + "_side"), "bottom": b(n + "_bottom")}}, bm, n + ".json")
         write_json({"parent": b(n)}, im, n + ".json")
+    # The party cake looks exactly like a vanilla candle cake until someone takes a bite.
+    write_json({"variants": {f"bites={i}": {"model": "minecraft:block/candle_cake" if i == 0 else f"minecraft:block/cake_slice{i}"}
+                             for i in range(7)}}, bs, "party_cake.json")
+    write_json({"parent": "minecraft:item/cake"}, im, "party_cake.json")
     for n in BALLOONS:
         write_json({"variants": {"": {"model": b(n)}}}, bs, n + ".json")
         write_json({"parent": "minecraft:block/block", "textures": {"b": b(n), "particle": b(n)}, "elements": [
@@ -1573,7 +1577,7 @@ def lang():
         "locker": "Locker", "chalkboard": "Chalkboard", "outlet": "Outlet", "wall_vent": "Wall Vent", "exit_sign": "Exit Sign",
         "party_carpet": "Party Carpet", "party_wallpaper": "Party Wallpaper", "balloon_red": "Red Balloon",
         "balloon_yellow": "Yellow Balloon", "balloon_blue": "Blue Balloon", "streamer": "Streamer",
-        "smiley_decal": "Smiley =)", "party_exit_door": "Party Wallpaper",
+        "smiley_decal": "Smiley =)", "party_exit_door": "Party Wallpaper", "party_cake": "Cake",
         "baseplate": "Baseplate", "sky_panel": "Sky", "spawn_pad": "Spawn Pad", "plastic_red": "Red Plastic Brick",
         "plastic_blue": "Blue Plastic Brick", "plastic_yellow": "Yellow Plastic Brick", "plastic_green": "Green Plastic Brick",
         "plastic_grey": "Grey Plastic Brick", "plastic_white": "White Plastic Brick",
@@ -1597,6 +1601,10 @@ def lang():
     L["death.attack.voidclip.found.player"] = "%1$s stopped walking"
     L["death.attack.voidclip.redacted"] = "%1$s █████████"
     L["death.attack.voidclip.redacted.player"] = "%1$s █████████"
+    L["death.attack.voidclip.party"] = "%1$s is part of the party now =)"
+    L["death.attack.voidclip.party.player"] = "%1$s is part of the party now =)"
+    L["death.attack.voidclip.caked"] = "%1$s became the cake =)"
+    L["death.attack.voidclip.caked.player"] = "%1$s became the cake =)"
     for key, (t_, d) in ADVANCEMENTS.items():
         L[f"advancements.{NS}.{key}.title"] = t_
         L[f"advancements.{NS}.{key}.description"] = d
@@ -1653,10 +1661,10 @@ def world():
                               "biome_source": {"type": f"{NS}:backrooms", "biomes": [f"{NS}:{n}" for n, _ in LEVELS]}}},
                DATA, "dimension", "the_backrooms.json")
 
-    for n in ("taken", "found", "redacted"):
-        write_json({"message_id": f"{NS}.{n}", "exhaustion": 0.0, "scaling": "never"}, DATA, "damage_type", n + ".json")
+    for n in ("taken", "found", "redacted", "party", "caked"):
+        write_json({"message_id": f"{NS}.{n}", "exhaustion": 0.0 if n != "party" else 0.1, "scaling": "never"}, DATA, "damage_type", n + ".json")
     for tag in ("bypasses_armor", "bypasses_shield", "bypasses_effects", "bypasses_resistance", "bypasses_enchantments", "no_knockback"):
-        write_json({"values": [f"{NS}:taken", f"{NS}:found", f"{NS}:redacted"]}, MC_DATA, "tags", "damage_type", tag + ".json")
+        write_json({"values": [f"{NS}:taken", f"{NS}:found", f"{NS}:redacted", f"{NS}:caked"]}, MC_DATA, "tags", "damage_type", tag + ".json")
 
 
 def shaders():

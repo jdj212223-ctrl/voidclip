@@ -14,6 +14,8 @@ public final class ModDamageTypes {
     public static final ResourceKey<DamageType> TAKEN = key("taken");
     public static final ResourceKey<DamageType> FOUND = key("found");
     public static final ResourceKey<DamageType> REDACTED = key("redacted");
+    public static final ResourceKey<DamageType> PARTY = key("party");
+    public static final ResourceKey<DamageType> CAKED = key("caked");
 
     private static ResourceKey<DamageType> key(String name) {
         return ResourceKey.create(Registries.DAMAGE_TYPE, VoidClip.id(name));

@@ -747,7 +747,7 @@ public final class LevelGenerators {
         if (kind < 0.5 && c.oz == m && (c.ox == m - 1 || c.ox == m)) {
             // Someone's cake. The candle was never lit.
             g.set(wx, FLOOR + 1, wz, Blocks.WHITE_CONCRETE.defaultBlockState());
-            if (c.ox == m) g.set(wx, FLOOR + 2, wz, Blocks.CANDLE_CAKE.defaultBlockState());
+            if (c.ox == m) g.set(wx, FLOOR + 2, wz, P.PARTY_CAKE); // do not eat the cake
             return;
         }
         boolean corner = (c.ox == 1 || c.ox == s.cell - 1) && (c.oz == 1 || c.oz == s.cell - 1);
@@ -912,6 +912,7 @@ public final class LevelGenerators {
         static final BlockState STREAMER = ModBlocks.STREAMER.get().defaultBlockState();
         static final BlockState SMILEY = ModBlocks.SMILEY_DECAL.get().defaultBlockState();
         static final BlockState PARTY_EXIT = ModBlocks.PARTY_EXIT_DOOR.get().defaultBlockState();
+        static final BlockState PARTY_CAKE = ModBlocks.PARTY_CAKE.get().defaultBlockState();
         static final BlockState BASEPLATE = ModBlocks.BASEPLATE.get().defaultBlockState();
         static final BlockState SKY = ModBlocks.SKY_PANEL.get().defaultBlockState();
         static final BlockState SPAWN_PAD = ModBlocks.SPAWN_PAD.get().defaultBlockState();

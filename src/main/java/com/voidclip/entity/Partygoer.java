@@ -1,9 +1,11 @@
 package com.voidclip.entity;
 
+import com.voidclip.registry.ModDamageTypes;
 import com.voidclip.registry.ModSounds;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
@@ -17,7 +19,7 @@ import net.minecraft.world.level.Level;
 
 /**
  * Level Fun. Yellow, smiling, very glad you came. While you look at one it holds perfectly still, smiling.
- * Look away and it's closer. It talks to you in chat, under the name =).
+ * Look away and it's closer. It talks to you in chat, under the name =). If it kills you, you become the cake.
  */
 public class Partygoer extends BackroomsMonster {
     private static final String[] LINES = {
@@ -69,6 +71,15 @@ public class Partygoer extends BackroomsMonster {
         }
         level().playSound(null, getX(), getEyeY(), getZ(), ModSounds.PARTYGOER_GIGGLE.get(), SoundSource.HOSTILE, 0.8f,
                 0.95f + random.nextFloat() * 0.15f);
+    }
+
+    /** Its hits are party damage: die of them and you stay for the party, as cake. */
+    @Override
+    public boolean doHurtTarget(Entity target) {
+        float dmg = (float) getAttributeValue(Attributes.ATTACK_DAMAGE);
+        boolean hit = target.hurt(ModDamageTypes.source(level(), ModDamageTypes.PARTY, this), dmg);
+        if (hit) setLastHurtMob(target);
+        return hit;
     }
 
     /** It doesn't move while you watch. It doesn't need to. */

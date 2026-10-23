@@ -27,11 +27,18 @@ import net.minecraft.world.level.biome.BiomeSource;
 import net.minecraft.world.level.block.state.BlockState;
 import com.voidclip.block.HubDoorBlock;
 
+import com.voidclip.entity.CakeCurse;
 import com.voidclip.entity.Dither;
 import com.voidclip.entity.Hatch;
 import com.voidclip.entity.Noob;
 import com.voidclip.entity.SkinStealer;
+import com.voidclip.registry.ModAttachments;
 import com.voidclip.registry.ModBlocks;
+import com.voidclip.registry.ModDamageTypes;
+import net.minecraft.core.Direction;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.CakeBlock;
+import net.minecraft.world.phys.BlockHitResult;
 import com.voidclip.registry.ModEntities;
 import com.voidclip.voice.VoiceGarble;
 import net.minecraft.server.level.ServerPlayer;
@@ -229,6 +236,50 @@ public class BackroomsGameTests {
             out.get(0).discard();
             Hatch.clear(player.getUUID());
             for (int dx = -1; dx <= 1; dx++) for (int dz = -1; dz <= 1; dz++) helper.getLevel().setChunkForced(centre.x + dx, centre.z + dz, false);
+        });
+    }
+
+    /** Do not eat the cake: one bite of Level Fun's cake starts the minute-long countdown. */
+    @GameTest(template = "empty", batch = "cake")
+    public static void eatingThePartyCakeStartsTheCountdown(GameTestHelper helper) {
+        ServerPlayer player = helper.makeMockServerPlayerInLevel();
+        player.setGameMode(GameType.SURVIVAL);
+        player.getFoodData().setFoodLevel(6);
+        BlockPos cakePos = helper.absolutePos(new BlockPos(1, 2, 1));
+        helper.getLevel().setBlockAndUpdate(cakePos.below(), Blocks.STONE.defaultBlockState());
+        helper.getLevel().setBlockAndUpdate(cakePos, ModBlocks.PARTY_CAKE.get().defaultBlockState());
+        BlockState cake = helper.getLevel().getBlockState(cakePos);
+        cake.useWithoutItem(helper.getLevel(), player, new BlockHitResult(Vec3.atCenterOf(cakePos), Direction.UP, cakePos, false));
+        if (CakeCurse.remaining(player) != CakeCurse.TICKS) throw new IllegalStateException("eating the cake should start the countdown");
+        if (helper.getLevel().getBlockState(cakePos).getValue(CakeBlock.BITES) != 1) throw new IllegalStateException("no bite was taken");
+        player.setData(ModAttachments.CAKE_CURSE, 0);
+        helper.succeed();
+    }
+
+    /** When it runs out you die of it, and where you stood there's a cake. */
+    @GameTest(template = "empty", batch = "cake", timeoutTicks = 200)
+    public static void theCountdownEndsInCake(GameTestHelper helper) {
+        ServerPlayer player = helper.makeMockServerPlayerInLevel();
+        player.setGameMode(GameType.SURVIVAL);
+        BlockPos at = helper.absolutePos(new BlockPos(2, 2, 2));
+        helper.getLevel().setBlockAndUpdate(at.below(), Blocks.STONE.defaultBlockState());
+        helper.getLevel().setBlockAndUpdate(at, Blocks.AIR.defaultBlockState());
+        player.moveTo(Vec3.atBottomCenterOf(at));
+        // The player only ticks (and so only loses its spawn protection) in a ticking chunk.
+        ChunkPos chunk = new ChunkPos(at);
+        helper.getLevel().setChunkForced(chunk.x, chunk.z, true);
+        // A freshly spawned player is invulnerable for three seconds; nobody eats a cake and dies that fast in play.
+        helper.runAfterDelay(80, () -> {
+            player.setData(ModAttachments.CAKE_CURSE, 2);
+            CakeCurse.step(player);
+            CakeCurse.step(player);
+            if (player.isAlive()) throw new IllegalStateException("the countdown ran out and they're still alive");
+            if (player.getLastDamageSource() == null || !player.getLastDamageSource().is(ModDamageTypes.CAKED)) {
+                throw new IllegalStateException("they should have died of cake, not " + player.getLastDamageSource());
+            }
+            if (!helper.getLevel().getBlockState(at).is(ModBlocks.PARTY_CAKE.get())) throw new IllegalStateException("no cake where they stood");
+            helper.getLevel().setChunkForced(chunk.x, chunk.z, false);
+            helper.succeed();
         });
     }
 

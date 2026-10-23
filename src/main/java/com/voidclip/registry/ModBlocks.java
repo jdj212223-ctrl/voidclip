@@ -7,6 +7,7 @@ import com.voidclip.block.DecorFacingBlock;
 import com.voidclip.block.ExitDoorBlock;
 import com.voidclip.block.FluorescentLightBlock;
 import com.voidclip.block.HubDoorBlock;
+import com.voidclip.block.PartyCakeBlock;
 import com.voidclip.block.WallFixtureBlock;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.RotatedPillarBlock;
@@ -72,6 +73,8 @@ public final class ModBlocks {
     // Level Fun
     public static final DeferredBlock<Block> PARTY_CARPET = simple("party_carpet", props(MapColor.COLOR_PURPLE, SoundType.WOOL));
     public static final DeferredBlock<Block> PARTY_WALLPAPER = simple("party_wallpaper", props(MapColor.COLOR_YELLOW, SoundType.WOOL));
+    public static final DeferredBlock<PartyCakeBlock> PARTY_CAKE = withItem(BLOCKS.registerBlock("party_cake", PartyCakeBlock::new,
+            BlockBehaviour.Properties.of().mapColor(MapColor.WOOL).strength(0.5f).sound(SoundType.WOOL).noLootTable()));
     public static final DeferredBlock<Block> BALLOON_RED = balloon("balloon_red", MapColor.COLOR_RED);
     public static final DeferredBlock<Block> BALLOON_YELLOW = balloon("balloon_yellow", MapColor.COLOR_YELLOW);
     public static final DeferredBlock<Block> BALLOON_BLUE = balloon("balloon_blue", MapColor.COLOR_BLUE);
