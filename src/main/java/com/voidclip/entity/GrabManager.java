@@ -81,16 +81,17 @@ public final class GrabManager {
             return;
         }
         NoclipManager.hold(p, g.anchor);
-        g.progress = Math.max(0f, g.progress - 0.007f);
-        if (g.ticks % 24 == 0) {
-            p.level().playSound(null, p.blockPosition(), ModSounds.BACTERIA_RIP.get(), SoundSource.HOSTILE, 1f, 0.9f + p.getRandom().nextFloat() * 0.2f);
-        }
+        // A full bar is a way out. Check it before the grip tightens again, or full is never quite full.
         if (g.progress >= 1f) {
             GRABS.remove(p.getUUID());
             send(p, g, GrabPayload.ESCAPED);
             VoidTrigger.fire(p, VoidTrigger.GOT_AWAY);
             grabber.onGrabEscaped(p);
             return;
+        }
+        g.progress = Math.max(0f, g.progress - 0.007f);
+        if (g.ticks % 24 == 0) {
+            p.level().playSound(null, p.blockPosition(), ModSounds.BACTERIA_RIP.get(), SoundSource.HOSTILE, 1f, 0.9f + p.getRandom().nextFloat() * 0.2f);
         }
         if (g.ticks >= g.duration) {
             GRABS.remove(p.getUUID());

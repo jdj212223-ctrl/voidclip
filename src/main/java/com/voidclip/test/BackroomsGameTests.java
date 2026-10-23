@@ -7,6 +7,7 @@ import com.voidclip.world.LevelGenerators;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonParser;
 import com.mojang.serialization.JsonOps;
+import com.mojang.authlib.GameProfile;
 import net.minecraft.core.BlockPos;
 import net.minecraft.resources.RegistryOps;
 import net.minecraft.resources.ResourceLocation;
@@ -21,14 +22,17 @@ import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.chunk.ProtoChunk;
 import net.minecraft.world.level.chunk.UpgradeData;
 import net.minecraft.world.level.dimension.LevelStem;
+import net.neoforged.neoforge.common.util.FakePlayerFactory;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 import net.minecraft.world.level.biome.BiomeSource;
 import net.minecraft.world.level.block.state.BlockState;
 import com.voidclip.block.HubDoorBlock;
 
+import com.voidclip.entity.Bacteria;
 import com.voidclip.entity.CakeCurse;
 import com.voidclip.entity.Dither;
+import com.voidclip.entity.GrabManager;
 import com.voidclip.entity.Hatch;
 import com.voidclip.entity.Noob;
 import com.voidclip.entity.SkinStealer;
@@ -56,6 +60,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.UUID;
 
 /**
  * Run with ./gradlew runGameTestServer. The GameTest server builds its own fixed set of dimensions,
@@ -283,7 +288,31 @@ public class BackroomsGameTests {
         });
     }
 
-    /** Every inhabitant, ticked for ten seconds next to a survival player. Anything that throws fails the run. */
+    /** Struggling works: mash jump (struggle) at Bacteria's grip strength and you get out long before you're taken. */
+    @GameTest(template = "empty", batch = "grab", timeoutTicks = 300)
+    public static void aFullStruggleBarEscapes(GameTestHelper helper) {
+        // The GameTest mock player always reports creative, and nothing grabs creative players. A FakePlayer is a
+        // real survival ServerPlayer, but nothing ticks it, so the test advances its clock and the grab itself.
+        ServerPlayer player = FakePlayerFactory.get(helper.getLevel(), new GameProfile(UUID.randomUUID(), "struggler"));
+        player.moveTo(helper.absoluteVec(new Vec3(0.5, 2, 0.5)));
+        Bacteria bacteria = helper.spawn(ModEntities.BACTERIA.get(), new Vec3(1.5, 2, 0.5));
+        // Long enough that being taken can't end the test first: the only way this grab ends in time is escape.
+        if (!GrabManager.start(player, bacteria, 0.075f, 1000)) throw new IllegalStateException("couldn't start the grab");
+        helper.onEachTick(() -> {
+            if (!GrabManager.isGrabbed(player)) return;
+            player.tickCount++;
+            GrabManager.struggle(player);
+            GrabManager.tick(player);
+        });
+        helper.succeedWhen(() -> {
+            if (GrabManager.isGrabbed(player)) throw new GameTestAssertException("still held");
+            if (!player.isAlive()) throw new GameTestAssertException("taken instead of escaping");
+            bacteria.discard();
+        });
+    }
+
+    /** Every inhabitant, ticked for ten seconds next to a player. Anything that throws fails the run. (The mock player
+     *  reports creative, so the hunters ignore it; this is a smoke test of their ticking, not their hunting.) */
     @GameTest(template = "empty", timeoutTicks = 400, batch = "entities")
     public static void everyEntityTicks(GameTestHelper helper) {
         ServerPlayer player = helper.makeMockServerPlayerInLevel();
