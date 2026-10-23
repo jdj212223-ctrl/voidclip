@@ -1,5 +1,17 @@
 # Changelog
 
+## 2.2.0
+
+### Level Fun: do not eat the cake
+- Level Fun's cakes are now their own block. It looks exactly like a candle cake, and it's the only cake this
+  applies to; vanilla cakes are untouched.
+- Take a bite and you start turning into cake. You have a minute (a "frosting..." countdown over the hotbar,
+  Partygoers cheering you on in chat, slowness and then nausea as it goes). Get out of Level Fun in time, by the
+  hidden door or by noclipping, and it stops. Don't, and you die as "<you> became the cake =)", leaving a fresh cake
+  where you stood.
+- Partygoers' hits now count as the party's: if one kills you, "<you> is part of the party now =)", and there's a
+  cake where you fell. Items drop as usual.
+
 ## 2.1.0
 
 ### Level Brick
