@@ -1,5 +1,13 @@
 # Changelog
 
+## 2.2.1
+
+### Fixes
+- **Grabs can be escaped again.** Filling the struggle bar (Bacteria, the Thing on Level 9) never let you go: the
+  grip tightened a little every tick before the bar was checked, so a full bar was never quite full and every grab
+  ended with you being taken. A full bar now frees you on the next tick.
+- Fake players from other mods (deployers, turtles and the like) no longer crash VoidClip's packet sending.
+
 ## 2.2.0
 
 ### Level Fun: do not eat the cake
