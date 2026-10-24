@@ -18,6 +18,7 @@ import net.minecraft.client.renderer.FogRenderer;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.player.Player;
 import net.neoforged.api.distmarker.Dist;
+import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
@@ -174,7 +175,9 @@ public final class ClientEvents {
 
     // ------------------------------------------------------------------ the noclip, from outside
 
-    @SubscribeEvent
+    // Last, so a mod that cancels the render (bat forms, invisibility) cancels before we push:
+    // a cancelled Pre never gets its Post, and an unpopped pose crashes the frame.
+    @SubscribeEvent(priority = EventPriority.LOWEST)
     public static void renderPlayerPre(RenderPlayerEvent.Pre e) {
         Player p = e.getEntity();
         float spin = NoclipClient.bodySpin(p.getId(), e.getPartialTick());
