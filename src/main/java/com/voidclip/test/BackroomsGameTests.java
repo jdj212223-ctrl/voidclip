@@ -296,6 +296,7 @@ public class BackroomsGameTests {
         ServerPlayer player = FakePlayerFactory.get(helper.getLevel(), new GameProfile(UUID.randomUUID(), "struggler"));
         player.moveTo(helper.absoluteVec(new Vec3(0.5, 2, 0.5)));
         Bacteria bacteria = helper.spawn(ModEntities.BACTERIA.get(), new Vec3(1.5, 2, 0.5));
+        Bacteria.regrabChance = 0; // this test is about the escape; the grab-back has its own
         // Long enough that being taken can't end the test first: the only way this grab ends in time is escape.
         if (!GrabManager.start(player, bacteria, 0.075f, 1000)) throw new IllegalStateException("couldn't start the grab");
         helper.onEachTick(() -> {
@@ -308,6 +309,36 @@ public class BackroomsGameTests {
             if (GrabManager.isGrabbed(player)) throw new GameTestAssertException("still held");
             if (!player.isAlive()) throw new GameTestAssertException("taken instead of escaping");
             bacteria.discard();
+            Bacteria.regrabChance = 0.25f;
+        });
+    }
+
+    /** The easter egg: escape, and sometimes it grabs straight back (without an exoskeleton, it holds). */
+    @GameTest(template = "empty", batch = "regrab", timeoutTicks = 300)
+    public static void itSometimesGrabsBack(GameTestHelper helper) {
+        ServerPlayer player = FakePlayerFactory.get(helper.getLevel(), new GameProfile(UUID.randomUUID(), "regrabbed"));
+        player.moveTo(helper.absoluteVec(new Vec3(0.5, 2, 0.5)));
+        Bacteria bacteria = helper.spawn(ModEntities.BACTERIA.get(), new Vec3(1.5, 2, 0.5));
+        Bacteria.regrabChance = 1;
+        if (!GrabManager.start(player, bacteria, 0.5f, 1000)) throw new IllegalStateException("couldn't start the grab");
+        int[] presses = {0};
+        helper.onEachTick(() -> {
+            player.tickCount++;
+            if (presses[0] < 2) {
+                presses[0]++;
+                GrabManager.struggle(player);
+                player.tickCount += 2;
+                GrabManager.struggle(player);
+            }
+            GrabManager.tick(player);
+        });
+        helper.succeedWhen(() -> {
+            if (presses[0] < 2) throw new GameTestAssertException("still struggling");
+            if (!GrabManager.isGrabbedBy(player, bacteria)) throw new GameTestAssertException("it should have grabbed straight back");
+            if (!bacteria.isAlive()) throw new GameTestAssertException("no exoskeleton: its hands should be fine");
+            GrabManager.clear(player);
+            bacteria.discard();
+            Bacteria.regrabChance = 0.25f;
         });
     }
 

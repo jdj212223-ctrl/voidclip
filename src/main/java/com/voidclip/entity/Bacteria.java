@@ -3,6 +3,15 @@ package com.voidclip.entity;
 import com.voidclip.block.BacteriaGrowthBlock;
 import com.voidclip.registry.ModBlocks;
 import com.voidclip.registry.ModSounds;
+import net.minecraft.ChatFormatting;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvent;
@@ -120,10 +129,43 @@ public class Bacteria extends BackroomsMonster {
     @Override
     public void onGrabEscaped(ServerPlayer player) {
         grabbing = false;
+        // Sometimes it isn't done with you. It grabs straight back.
+        if (isAlive() && random.nextFloat() < regrabChance) {
+            if (wearsExoskeleton(player)) {
+                snap(player);
+                return;
+            }
+            grabbing = GrabManager.start(player, this, 0.075f, 100);
+            if (grabbing) return;
+        }
         grabCooldown = 200;
         watching.add(player.getUUID());
         setTarget(null);
         getNavigation().stop();
+    }
+
+    /** How often it grabs back after you escape. A field so the GameTests can pin it. */
+    public static float regrabChance = 0.25f;
+    /** Chromeflesh's exoskeleton, looked up by name: VoidClip doesn't depend on Chromeflesh. */
+    private static final ResourceLocation EXOSKELETON = ResourceLocation.fromNamespaceAndPath("chromeflesh", "exoskeleton");
+
+    private static boolean wearsExoskeleton(ServerPlayer player) {
+        return BuiltInRegistries.ITEM.getKey(player.getItemBySlot(EquipmentSlot.CHEST).getItem()).equals(EXOSKELETON);
+    }
+
+    /** It tried again, on someone made of chrome. */
+    private void snap(ServerPlayer player) {
+        if (level() instanceof ServerLevel sl) {
+            sl.playSound(null, getX(), getEyeY(), getZ(), SoundEvents.ITEM_BREAK, SoundSource.HOSTILE, 1.5f, 0.6f);
+            sl.playSound(null, getX(), getEyeY(), getZ(), SoundEvents.BONE_BLOCK_BREAK, SoundSource.HOSTILE, 1.5f, 0.8f);
+            sl.sendParticles(ParticleTypes.SQUID_INK, getX(), getY() + 1.4, getZ(), 24, 0.4, 0.6, 0.4, 0.05);
+            Component line = Component.literal("The Bacteria tried again. Its hands did not survive the exoskeleton.")
+                    .withStyle(ChatFormatting.GRAY, ChatFormatting.ITALIC);
+            for (ServerPlayer p : sl.players()) {
+                if (p.distanceToSqr(this) < 32 * 32) p.sendSystemMessage(line);
+            }
+        }
+        kill();
     }
 
     @Override
