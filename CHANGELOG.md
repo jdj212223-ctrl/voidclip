@@ -1,5 +1,13 @@
 # Changelog
 
+## 2.3.0
+
+- **It grabs back.** When you struggle free of a Bacteria, there's a 1 in 4 chance it isn't done with you and grabs
+  you straight back: a second grab, second trauma stack and all. Unless you're wearing
+  Chromeflesh's exoskeleton: then there's a snap, a burst of black, the Bacteria dies, and
+  everyone within 32 blocks reads "The Bacteria tried again. Its hands did not survive the exoskeleton." (Chromeflesh
+  is not required; VoidClip just looks for `chromeflesh:exoskeleton` in your chest slot.)
+
 ## 2.2.1
 
 ### Fixes
