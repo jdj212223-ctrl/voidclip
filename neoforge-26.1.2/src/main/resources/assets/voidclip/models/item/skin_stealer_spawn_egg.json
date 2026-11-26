@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "voidclip:item/skin_stealer_spawn_egg"
+  }
+}

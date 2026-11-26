@@ -66,7 +66,7 @@ public class VoidClipVoicePlugin implements VoicechatPlugin {
         byte[] opus = e.getPacket().getOpusEncodedData();
         if (opus == null || opus.length == 0) return;
         // Only what the player actually sent, before our reverb, and only if they and the server allow it.
-        if (memory != null && Mimicry.allowed(id)) memory.hear(id, opus);
+        if (memory != null && Mimicry.allowed(id)) memory.hear(id, opus, whisper);
         if (profile == null) return;
         try {
             byte[] out = ECHOES.computeIfAbsent(id, u -> new VoiceEcho(api)).onMic(sp, opus, profile, whisper);

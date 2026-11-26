@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "lit=true": {
+      "model": "voidclip:block/fluorescent_light"
+    },
+    "lit=false": {
+      "model": "voidclip:block/fluorescent_light_off"
+    }
+  }
+}

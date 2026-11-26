@@ -1,6 +1,6 @@
 # VoidClip
 
-A liminal horror mod for **NeoForge 1.21.1**. Silence, echo, wrongness.
+A liminal horror mod for **NeoForge 1.21.1** and **NeoForge 26.1.2**. Silence, echo, wrongness.
 
 ## Build / run
 
@@ -8,8 +8,14 @@ A liminal horror mod for **NeoForge 1.21.1**. Silence, echo, wrongness.
 ./gradlew build              # jar in build/libs/
 ./gradlew runClient          # dev client
 ./gradlew runClient -Pveil   # dev client with Veil loaded (post-processing path)
-./gradlew runGameTestServer  # generates every level and checks it's walkable
+./gradlew runGameTestServer  # generates every level and checks it's walkable, tests the Skin-Stealer
+./gradlew runClient -Psvc    # dev client with Simple Voice Chat loaded
+./gradlew runClient -Ptour=1 # scripted walk through the new levels and the Skin-Stealer, with screenshots
 ```
+
+The **NeoForge 26.1.2** edition lives in `neoforge-26.1.2/` (Java 25, its own Gradle build; same commands from that
+folder). Shared code is ported from the 1.21.1 sources: `neoforge-26.1.2/tools/sync_from_1211.py` copies files that
+only need the mechanical renames, `tools/port_resources.py` rebuilds its resources in 26.1's formats.
 
 Optional: [Simple Voice Chat](https://modrinth.com/plugin/simple-voice-chat) for voice echo and Skin-Stealer voice
 mimicry (see [Voice mimicry and privacy](#voice-mimicry-and-privacy)). VoidClip runs fine without it.
@@ -22,10 +28,11 @@ it refuses to load alongside Embeddium/Rubidium/Celeritas.
 
 ```
 /voidclip noclip [level]     full noclip sequence (next level down, or the one named)
-/voidclip goto <level>       instant teleport: 0, 0.2, 1..11, 13, 14, 18, 19, 20, 21, 37, 52, 64, 94, 188, 283, 324,
-                             999, 3999, end, hub, fun, brick
+/voidclip goto <level>       instant teleport: 0, 0.2, 1..11, 13, 14, 15, 18, 19, 20, 21, 22, 26, 33, 37, 40, 52, 55,
+                             64, 94, 188, 283, 324, 999, 3999, end, hub, fun, brick
 /voidclip exit
 /voidclip trauma get | set <0-8> | clear
+/voidclip mimic spawn | info | testvoice
 ```
 
 For everyone (no op needed): `/voidclip voicemimic [on|off]`.
@@ -77,10 +84,12 @@ trauma rate, overworld bleed, spawn rates, `skinStealerVoiceMimic`.
 
 ## Voice mimicry and privacy
 
-With Simple Voice Chat installed, a Skin-Stealer imitating a player can replay two to four seconds of something that
-player said, from its own position, slowed, lowered and garbled. To do that the server keeps:
+With Simple Voice Chat installed, a Skin-Stealer imitating a player can replay a phrase that player said, from its
+own position, as it would sound from there for each listener (distance, walls, the level's echo). To do that the
+server keeps:
 
-- at most **10 seconds** of each speaking player's decoded voice, speech only (silence isn't kept);
+- at most **10 seconds** in total of each speaking player's decoded voice, as whole phrases (silence before and after
+  is dropped);
 - **in memory only**: never written to disk, never logged, never sent anywhere except back out through voice chat as
   the Skin-Stealer's voice to players near it;
 - only while that player is **inside the backrooms**. It is zeroed and dropped when they leave, disconnect, opt out,

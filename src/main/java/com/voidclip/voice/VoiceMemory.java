@@ -1,97 +1,94 @@
 package com.voidclip.voice;
 
+import com.voidclip.entity.Mimicry;
 import de.maxhenkel.voicechat.api.VoicechatServerApi;
 import de.maxhenkel.voicechat.api.opus.OpusDecoder;
 
-import java.util.Arrays;
+import javax.annotation.Nullable;
 import java.util.Map;
+import java.util.Random;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
-import java.util.concurrent.ThreadLocalRandom;
 
 /**
- * The last few seconds of what each player said inside, for Skin-Stealers to borrow.
- * Memory only. Never written anywhere, never logged. Capped at {@link #SECONDS}; silence isn't kept,
- * so it holds speech and nothing else. Zeroed and dropped the moment the player leaves or opts out.
+ * What each player said inside, as whole phrases ({@link PhraseBuffer}), for Skin-Stealers to borrow.
+ * Memory only. Never written anywhere, never logged. At most {@link PhraseBuffer#CAP_SECONDS} seconds per player;
+ * zeroed and dropped the moment the player leaves the backrooms, logs out, or opts out.
  */
 final class VoiceMemory {
-    static final int RATE = 48000;
-    static final int SECONDS = 10;
-    private static final int CAP = RATE * SECONDS;
-    /** Frames quieter than this (RMS, 16-bit) are breath and room noise, not words. */
-    private static final double SPEECH_RMS = 500;
-
-    private static final class Ring {
+    private static final class Held {
         final OpusDecoder decoder;
-        final short[] pcm = new short[CAP];
-        int write;
-        int filled;
+        final PhraseBuffer phrases = new PhraseBuffer();
 
-        Ring(OpusDecoder decoder) {
+        Held(OpusDecoder decoder) {
             this.decoder = decoder;
         }
     }
 
     private final VoicechatServerApi api;
-    private final Map<UUID, Ring> rings = new ConcurrentHashMap<>();
+    private final Map<UUID, Held> held = new ConcurrentHashMap<>();
 
     VoiceMemory(VoicechatServerApi api) {
         this.api = api;
     }
 
     /** Voice chat thread. */
-    void hear(UUID player, byte[] opus) {
-        Ring r = rings.computeIfAbsent(player, u -> new Ring(api.createDecoder()));
+    void hear(UUID player, byte[] opus, boolean whisper) {
+        Held h = held.computeIfAbsent(player, u -> new Held(api.createDecoder()));
         short[] frame;
-        synchronized (r) {
-            if (r.decoder.isClosed()) return;
-            frame = r.decoder.decode(opus);
-            if (frame == null || frame.length == 0 || rms(frame) < SPEECH_RMS) return;
-            for (short s : frame) {
-                r.pcm[r.write] = s;
-                r.write = (r.write + 1) % CAP;
-            }
-            r.filled = Math.min(CAP, r.filled + frame.length);
+        synchronized (h) {
+            if (h.decoder.isClosed()) return;
+            frame = h.decoder.decode(opus);
         }
+        h.phrases.add(frame, whisper, System.currentTimeMillis());
     }
 
-    /**
-     * A copy of up to {@code seconds} of recent speech, from a random point in what's held,
-     * or null if there isn't at least {@code minSeconds}.
-     */
-    short[] recall(UUID player, double minSeconds, double seconds) {
-        Ring r = rings.get(player);
-        if (r == null) return null;
-        synchronized (r) {
-            int min = (int) (minSeconds * RATE);
-            if (r.filled < min) return null;
-            int len = Math.min(r.filled, (int) (seconds * RATE));
-            int oldest = Math.floorMod(r.write - r.filled, CAP);
-            int slack = r.filled - len;
-            int start = (oldest + (slack > 0 ? ThreadLocalRandom.current().nextInt(slack + 1) : 0)) % CAP;
-            short[] out = new short[len];
-            for (int i = 0; i < len; i++) out[i] = r.pcm[(start + i) % CAP];
-            return out;
+    /** Test hook: a phrase as if it had been said, already decoded. Only ever fed synthetic audio. */
+    void inject(UUID player, short[] pcm, long now) {
+        Held h = held.computeIfAbsent(player, u -> new Held(api.createDecoder()));
+        for (int i = 0; i + PhraseBuffer.FRAME <= pcm.length; i += PhraseBuffer.FRAME) {
+            short[] f = new short[PhraseBuffer.FRAME];
+            System.arraycopy(pcm, i, f, 0, f.length);
+            h.phrases.add(f, false, now + i / 48);
         }
+        h.phrases.poll(now + pcm.length / 48 + 1000);
+    }
+
+    @Nullable
+    PhraseBuffer.Phrase pick(UUID player, Mimicry.Moment moment, Random r) {
+        Held h = held.get(player);
+        if (h == null) return null;
+        h.phrases.poll(System.currentTimeMillis());
+        return h.phrases.pick(moment, r);
+    }
+
+    long lastEnded(UUID player) {
+        Held h = held.get(player);
+        if (h == null) return 0;
+        h.phrases.poll(System.currentTimeMillis());
+        return h.phrases.lastEnded();
+    }
+
+    boolean speaking(UUID player) {
+        Held h = held.get(player);
+        return h != null && h.phrases.speaking(System.currentTimeMillis());
+    }
+
+    int count(UUID player) {
+        Held h = held.get(player);
+        return h == null ? 0 : h.phrases.count();
     }
 
     void forget(UUID player) {
-        Ring r = rings.remove(player);
-        if (r == null) return;
-        synchronized (r) {
-            Arrays.fill(r.pcm, (short) 0);
-            r.filled = 0;
-            r.decoder.close();
+        Held h = held.remove(player);
+        if (h == null) return;
+        h.phrases.clear();
+        synchronized (h) {
+            h.decoder.close();
         }
     }
 
     void clear() {
-        for (UUID id : rings.keySet()) forget(id);
-    }
-
-    private static double rms(short[] f) {
-        double sum = 0;
-        for (short s : f) sum += (double) s * s;
-        return Math.sqrt(sum / f.length);
+        for (UUID id : held.keySet()) forget(id);
     }
 }

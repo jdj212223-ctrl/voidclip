@@ -1,0 +1,26 @@
+{
+  "display": {
+    "icon": {
+      "id": "voidclip:ceiling_tile"
+    },
+    "title": {
+      "translate": "advancements.voidclip.you_can_still_hear_it.title"
+    },
+    "description": {
+      "translate": "advancements.voidclip.you_can_still_hear_it.description"
+    },
+    "frame": "goal",
+    "show_toast": true,
+    "announce_to_chat": false,
+    "hidden": true
+  },
+  "criteria": {
+    "e": {
+      "trigger": "voidclip:event",
+      "conditions": {
+        "event": "you_can_still_hear_it"
+      }
+    }
+  },
+  "parent": "voidclip:backrooms/root"
+}

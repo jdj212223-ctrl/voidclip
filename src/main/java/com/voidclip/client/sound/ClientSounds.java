@@ -194,6 +194,8 @@ public final class ClientSounds {
     private static final Amb FLOW = amb(ModSounds.PIPE_FLOW, 500, 0.7f, 0.9f, 10);
     private static final Amb OOF = amb(ModSounds.AMB_OOF, 2600, 1.6f, 1f, 26);
     private static final Amb SERVER = amb(ModSounds.AMB_SERVER, 1800, 0.6f, 1f, 6);
+    private static final Amb WASHER = amb(ModSounds.AMB_WASHER, 900, 1.0f, 1f, 12);
+    private static final Amb PROJECTOR = amb(ModSounds.AMB_PROJECTOR, 1400, 0.8f, 1f, 16);
     private static final Amb[] NONE = {};
 
     /** Never music. Just the building, doing things in rooms you aren't in. */
@@ -217,6 +219,12 @@ public final class ClientSounds {
             case LEVEL_283 -> new Amb[]{DOOR, MURMUR, RELAY};
             case LEVEL_FUN -> new Amb[]{DOOR, STEPS, MURMUR};
             case LEVEL_BRICK -> new Amb[]{OOF, SERVER};
+            case LEVEL_15 -> new Amb[]{WASHER, DOOR, STEPS, RELAY};
+            case LEVEL_22 -> new Amb[]{STEPS, DOOR, KNOCK, DRIP};
+            case LEVEL_26 -> new Amb[]{DRIP, FLOW, VENT, MURMUR};
+            case LEVEL_33 -> new Amb[]{SERVER, RELAY, VENT};
+            case LEVEL_40 -> new Amb[]{PROJECTOR, CREAK, MURMUR};
+            case LEVEL_55 -> new Amb[]{FLOW, DRIP, STEPS, RELAY};
             case LEVEL_37 -> new Amb[]{DRIP, VENT};
             case LEVEL_188 -> new Amb[]{STEPS, CREAK};
             case HUB -> new Amb[]{DOOR, KNOCK};

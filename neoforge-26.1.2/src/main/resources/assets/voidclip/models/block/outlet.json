@@ -1,0 +1,78 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {
+    "plate": "voidclip:block/outlet",
+    "particle": "voidclip:block/outlet"
+  },
+  "elements": [
+    {
+      "from": [
+        5,
+        3,
+        15
+      ],
+      "to": [
+        11,
+        13,
+        16
+      ],
+      "faces": {
+        "north": {
+          "texture": "#plate",
+          "uv": [
+            5,
+            3,
+            11,
+            13
+          ]
+        },
+        "south": {
+          "texture": "#plate",
+          "uv": [
+            5,
+            3,
+            11,
+            13
+          ],
+          "cullface": "south"
+        },
+        "east": {
+          "texture": "#plate",
+          "uv": [
+            5,
+            3,
+            6,
+            13
+          ]
+        },
+        "west": {
+          "texture": "#plate",
+          "uv": [
+            5,
+            3,
+            6,
+            13
+          ]
+        },
+        "up": {
+          "texture": "#plate",
+          "uv": [
+            5,
+            3,
+            11,
+            4
+          ]
+        },
+        "down": {
+          "texture": "#plate",
+          "uv": [
+            5,
+            12,
+            11,
+            13
+          ]
+        }
+      }
+    }
+  ]
+}

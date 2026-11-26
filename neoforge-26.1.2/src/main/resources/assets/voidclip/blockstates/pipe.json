@@ -1,0 +1,16 @@
+{
+  "variants": {
+    "axis=y": {
+      "model": "voidclip:block/pipe"
+    },
+    "axis=z": {
+      "model": "voidclip:block/pipe",
+      "x": 90
+    },
+    "axis=x": {
+      "model": "voidclip:block/pipe",
+      "x": 90,
+      "y": 90
+    }
+  }
+}

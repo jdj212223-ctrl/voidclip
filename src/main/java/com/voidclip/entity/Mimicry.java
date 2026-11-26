@@ -18,12 +18,38 @@ import java.util.concurrent.ConcurrentHashMap;
  * any player turns it off for their own voice with /voidclip voicemimic off.
  */
 public final class Mimicry {
+    /** Why it's talking. Each picks a different phrase and says it differently. */
+    public enum Moment {
+        /** Close by, being looked at: small talk. */
+        NEAR,
+        /** You just said something. It says something back, in your voice. */
+        ANSWER,
+        /** From around a corner, out of sight: calling you over. */
+        CALL,
+        /** You hit it. It yelps the way you'd yelp. */
+        HURT,
+        /** It stops pretending. The voice goes with it. */
+        REVEAL
+    }
+
     public interface Voice {
-        /** Play back a little of this player's recent speech from the stealer. False if there isn't enough. */
-        boolean speak(SkinStealer from, UUID victim);
+        /** Play back one of this player's recent phrases from the stealer. False if there's nothing to say. */
+        boolean speak(SkinStealer from, UUID victim, Moment moment);
+
+        /** When this player last finished saying something (System.currentTimeMillis), or 0. */
+        long lastPhraseEnded(UUID player);
+
+        /** Whether they're talking right now. It won't talk over them. */
+        boolean speaking(UUID player);
 
         /** Drop everything held for this player. */
         void forget(UUID player);
+
+        /** How many phrases are held for them. */
+        int phrases(UUID player);
+
+        /** Debug: hold this synthetic audio as if they'd said it. Never fed real recordings. */
+        void inject(UUID player, short[] pcm);
     }
 
     @Nullable
@@ -41,9 +67,31 @@ public final class Mimicry {
         return VoidConfig.COMMON.skinStealerVoiceMimic.get() && !OPTED_OUT.contains(player);
     }
 
-    public static boolean speak(SkinStealer from, UUID victim) {
+    public static boolean speak(SkinStealer from, UUID victim, Moment moment) {
         Voice v = voice;
-        return v != null && allowed(victim) && v.speak(from, victim);
+        return v != null && allowed(victim) && !v.speaking(victim) && v.speak(from, victim, moment);
+    }
+
+    public static long lastPhraseEnded(UUID player) {
+        Voice v = voice;
+        return v == null ? 0 : v.lastPhraseEnded(player);
+    }
+
+    public static boolean available() {
+        return voice != null;
+    }
+
+    public static int phrases(UUID player) {
+        Voice v = voice;
+        return v == null ? 0 : v.phrases(player);
+    }
+
+    /** Debug only: feeds synthetic speech in, so the whole path can be tried without a microphone. */
+    public static boolean inject(UUID player, short[] pcm) {
+        Voice v = voice;
+        if (v == null || !allowed(player)) return false;
+        v.inject(player, pcm);
+        return true;
     }
 
     public static void forget(UUID player) {

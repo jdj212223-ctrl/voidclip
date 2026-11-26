@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "voidclip:item/void_phantom_spawn_egg"
+  }
+}

@@ -12,6 +12,7 @@ import com.voidclip.entity.Director;
 import com.voidclip.entity.GrabManager;
 import com.voidclip.entity.Hatch;
 import com.voidclip.entity.Mimicry;
+import com.voidclip.entity.mimic.MovementHabits;
 import com.voidclip.level.BackroomsLevel;
 import com.voidclip.noclip.NoclipManager;
 import com.voidclip.noclip.NoclipTracker;
@@ -49,6 +50,8 @@ public final class CommonEvents {
         NoclipTracker.tick(p);
         Hatch.tick(p);
         CakeCurse.tick(p);
+        // How you walk, how you look around. Memory only; a Skin-Stealer wearing you will walk the same way.
+        MovementHabits.observe(p);
         if (!BackroomsLevel.isBackrooms(p.level())) return;
 
         TraumaData d = TraumaManager.get(p);
@@ -85,6 +88,7 @@ public final class CommonEvents {
         GrabManager.clear(e.getEntity());
         NoclipTracker.clear(e.getEntity());
         Mimicry.loggedOut(e.getEntity().getUUID());
+        MovementHabits.forget(e.getEntity().getUUID());
         Hatch.clear(e.getEntity().getUUID());
     }
 

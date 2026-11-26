@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:block/cube_column",
+  "textures": {
+    "end": "voidclip:block/pipe_end",
+    "side": "voidclip:block/pipe_side"
+  }
+}

@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/cube_bottom_top",
+  "textures": {
+    "top": "voidclip:block/plastic_red_top",
+    "side": "voidclip:block/plastic_red_side",
+    "bottom": "voidclip:block/plastic_red_bottom"
+  }
+}

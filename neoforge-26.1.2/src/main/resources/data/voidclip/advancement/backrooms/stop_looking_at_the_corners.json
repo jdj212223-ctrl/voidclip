@@ -1,0 +1,26 @@
+{
+  "display": {
+    "icon": {
+      "id": "voidclip:dark_concrete"
+    },
+    "title": {
+      "translate": "advancements.voidclip.stop_looking_at_the_corners.title"
+    },
+    "description": {
+      "translate": "advancements.voidclip.stop_looking_at_the_corners.description"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": false,
+    "hidden": true
+  },
+  "criteria": {
+    "e": {
+      "trigger": "voidclip:event",
+      "conditions": {
+        "event": "stop_looking_at_the_corners"
+      }
+    }
+  },
+  "parent": "voidclip:backrooms/root"
+}

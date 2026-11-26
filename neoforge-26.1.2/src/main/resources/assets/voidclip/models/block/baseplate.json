@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/cube_bottom_top",
+  "textures": {
+    "top": "voidclip:block/baseplate_top",
+    "side": "voidclip:block/baseplate_side",
+    "bottom": "voidclip:block/baseplate_bottom"
+  }
+}

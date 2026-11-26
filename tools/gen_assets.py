@@ -571,9 +571,90 @@ def surface_textures(out):
     out["sky_panel"] = sky
 
 
+def textures_2_4(out):
+    """2.4: the laundromat, the stairwells, the server farm, the theatre."""
+    # Laundromat floor: small black and white checks, the white ones gone grey where people stand.
+    t = surface((206, 204, 196), 240, grain=1.5, mottle=5)
+    for y in range(16):
+        for x in range(16):
+            if (x // 4 + y // 4) % 2:
+                t[y, x, :3] = t[y, x, :3] * 0.16 + 10
+    t = grout(t, 4, (120, 118, 110), shade=241)
+    t = stain(t, 242, 4, 11, 3, tint=(-24, -24, -18), ring=1.0)
+    out["laundromat_tile"] = t
+
+    # Washing machine: white enamel, a round porthole, a strip of dead buttons.
+    t = surface((226, 226, 220), 243, grain=1.2, mottle=3)
+    t[0:3, :, :3] = (196, 198, 196)
+    t[1, 2:5, :3] = (60, 64, 66)
+    t[1, 11:14, :3] = (40, 120, 60)
+    yy, xx = np.mgrid[0:16, 0:16]
+    d = np.sqrt((xx - 7.5) ** 2 + (yy - 9.0) ** 2)
+    t[(d < 5.6) & (d >= 4.4), :3] = (172, 176, 180)
+    glass = d < 4.4
+    t[glass, :3] = (24, 30, 36)
+    t[glass & (yy > 9), :3] = (40, 58, 70)   # water, or something, sitting in the drum
+    t[(d < 3.0) & (d > 2.4) & (xx < 7) & (yy < 8), :3] = (110, 120, 130)  # the shine on the glass
+    t[15, :, :3] -= 30
+    out["washing_machine_front"] = t
+    out["washing_machine_side"] = surface((218, 218, 212), 244, grain=1.2, mottle=3)
+
+    # Stairwell: painted cinder block, two-tone, the paint line at the same height on every wall.
+    t = surface((168, 176, 160), 245, grain=3, mottle=4)
+    for y in (3, 7, 11, 15):
+        t[y, :, :3] -= 22
+    for y in range(16):
+        off = 0 if (y // 4) % 2 == 0 else 4
+        for x in range(16):
+            if (x + off) % 8 == 0:
+                t[y, x, :3] -= 18
+    t[0:2, :, :3] = (150, 150, 72)  # the safety stripe
+    out["stairwell_wall"] = t
+
+    # Raised floor: grey tiles, perforated, cold air coming up through them.
+    t = surface((150, 154, 158), 246, grain=1.2, mottle=3)
+    t = grout(t, 8, (96, 100, 106), shade=247)
+    for y in range(2, 16, 3):
+        for x in range(2, 16, 3):
+            if x % 8 and y % 8:
+                t[y, x, :3] = (70, 74, 80)
+    out["raised_floor"] = t
+
+    # Server rack: black, rows of tiny lights. Most of them green. Not all of them.
+    t = base((22, 24, 28), noise=2, seed=248)
+    t[:, 0, :3] = (60, 62, 66)
+    t[:, 15, :3] = (60, 62, 66)
+    r = rng(249)
+    for y in range(1, 15, 2):
+        t[y, 1:15, :3] = (34, 36, 42)
+        t[y + 1 if y < 14 else y, 2:12, :3] = (14, 15, 18)  # vent slot
+        for x in (12, 13):
+            v = r.random()
+            t[y, x, :3] = (60, 230, 110) if v < 0.7 else (240, 170, 40) if v < 0.9 else (230, 40, 40)
+    out["server_rack_front"] = t
+    out["server_rack_side"] = surface((38, 40, 46), 250, grain=1.2, mottle=3)
+
+    # Theatre: red carpet with a tired gold pattern, red velvet in heavy folds, a screen showing nothing.
+    t = surface((112, 22, 30), 251, grain=2, mottle=6)
+    t = pile(t, 252, 7)
+    for y in range(16):
+        for x in range(16):
+            if (abs((x % 8) - 4) + abs((y % 8) - 4)) == 3:
+                t[y, x, :3] = (150, 116, 52)
+    out["theatre_carpet"] = t
+
+    t = surface((120, 18, 26), 253, grain=1.5, mottle=4)
+    for x in range(16):
+        t[:, x, :3] *= 0.72 + 0.28 * (0.5 + 0.5 * np.cos(x / 16 * 2 * np.pi * 3))
+    out["velvet_curtain"] = t
+
+    out["projector_screen"] = surface((236, 238, 244), 254, grain=0.8, mottle=2, beta=1.2)
+
+
 def block_textures():
     out = {}
     surface_textures(out)
+    textures_2_4(out)
 
     beige = (196, 186, 160)
     t = base(beige, noise=3, seed=24)
@@ -1137,6 +1218,7 @@ def sounds():
     save("exit_door", creak + clunk, 0.8)
 
     sounds_2()
+    sounds_2_4()
 
 
 def lowpass(x, hz):
@@ -1238,6 +1320,34 @@ def party_music():
     muffled = lowpass(lowpass(music, 900), 1400)
     out = muffled + room(muffled, 201, 0.6) * 0.3
     sf.write(path(ASSETS, "sounds", "party_music.ogg"), norm(out, 0.7).astype(np.float32), SR, format="OGG", subtype="VORBIS")
+
+
+def sounds_2_4():
+    # Level 15: a drum turning over in a machine nobody loaded. Thump, slosh, thump, a long whine as it spins up.
+    tt = t(4.0)
+    turn = 0.8 + 0.2 * np.sin(2 * np.pi * 0.25 * tt)
+    thump = np.zeros(len(tt))
+    for k in range(6):
+        s0 = int(SR * (0.3 + k * 0.62))
+        L = int(SR * 0.18)
+        kt = np.arange(L) / SR
+        thump[s0:s0 + L] += np.sin(2 * np.pi * 70 * kt) * np.exp(-kt * 22)
+    slosh = band(noise(4.0, 260), 200, 1400) * (0.5 + 0.5 * np.sin(2 * np.pi * 0.8 * tt)) ** 2 * 0.25
+    whine_f = 180 + 520 * np.clip((tt - 2.6) / 1.4, 0, 1) ** 2
+    whine = np.sin(2 * np.pi * np.cumsum(whine_f) / SR) * 0.12 * (tt > 2.6)
+    x = (thump * 0.8 + slosh + whine) * turn * env(len(tt), 0.3, 0.6)
+    save("amb_washer", lowpass(room(x, 261, 0.7, 8, 0.12), 2200), 0.55)
+
+    # Level 40: a film projector in a booth, running with no film in it. A fast, dry clatter and a fan.
+    tt = t(3.2)
+    clat = np.zeros(len(tt))
+    for k in range(int(3.2 * 24)):
+        s0 = int(SR * k / 24)
+        L = int(SR * 0.012)
+        clat[s0:s0 + L] += band(noise(0.012, 262 + k % 7), 1200, 6000)[:L] * (0.7 + 0.3 * (k % 2))
+    fan = band(noise(3.2, 270), 80, 600) * 0.3
+    x = (clat * 0.6 + fan) * env(len(tt), 0.4, 0.6)
+    save("amb_projector", lowpass(room(x, 271, 0.5, 6, 0.1), 3000), 0.5)
 
 
 def sounds_2():
@@ -1396,7 +1506,8 @@ SOUND_NAMES = ["ambient_hum", "distant_hum", "light_buzz", "noclip_glitch", "noc
                "thing_breath", "redacted_sting", "pipe_drip", "pipe_flow", "exit_door",
                "skin_stealer_reveal", "librarian_shush", "amb_vent", "amb_door_far", "amb_knock", "amb_footsteps_far",
                "amb_murmur", "amb_relay", "amb_pa", "amb_creak", "amb_locker", "amb_cart", "amb_tv",
-               "party_music", "partygoer_giggle", "amb_oof", "amb_server", "noob_crack", "dither_hatch", "dither_chase"]
+               "party_music", "partygoer_giggle", "amb_oof", "amb_server", "noob_crack", "dither_hatch", "dither_chase",
+               "amb_washer", "amb_projector"]
 # Several files behind one sound event: Minecraft picks one each time.
 VARIANTS = {"amb_murmur": ["amb_murmur", "amb_murmur_2"]}
 STREAMED = {"ambient_hum", "clown_music", "party_music"}
@@ -1416,6 +1527,7 @@ SUBTITLES = {
     "party_music": "A party, next door", "partygoer_giggle": "Someone giggles =)",
     "amb_oof": "Plastic falls over, far away", "amb_server": "An empty server hums", "noob_crack": "Plastic cracks",
     "dither_hatch": "Something hatches", "dither_chase": "Signal screeching",
+    "amb_washer": "A washing machine spins, empty", "amb_projector": "A projector clatters",
 }
 
 
@@ -1427,9 +1539,10 @@ SIMPLE = ["yellow_wallpaper", "wet_carpet", "ceiling_tile", "backrooms_concrete"
           "stained_ceiling_tile", "ceiling_vent", "stained_wallpaper", "rotten_carpet", "apartment_wallpaper",
           "apartment_carpet", "linoleum", "hospital_wall", "nursery_wallpaper", "playroom_carpet", "cardboard_box",
           "parking_line", "terminal_carpet", "mall_tile", "waiting_room_wall", "party_carpet", "party_wallpaper", "sky_panel",
+          "laundromat_tile", "stairwell_wall", "raised_floor", "theatre_carpet", "velvet_curtain", "projector_screen",
           "substrate"]  # substrate last: it has no loot table
 LIGHTS = ["fluorescent_light", "emergency_light"]
-FACING = ["dead_computer", "console", "locker", "chalkboard"]
+FACING = ["dead_computer", "console", "locker", "chalkboard", "washing_machine", "server_rack"]
 # Thin plates on a wall: (name, [x0, y0, x1, y1] of the plate as seen from the front)
 FIXTURES = [("outlet", [5, 3, 11, 13]), ("wall_vent", [2, 2, 14, 14]), ("exit_sign", [1, 5, 15, 11]),
             ("smiley_decal", [3, 3, 13, 13])]
@@ -1451,6 +1564,9 @@ LEVELS = [  # (biome, fog colour) in BackroomsLevel order
     ("level_0_2", 0x5E5228), ("level_13", 0x5C5440), ("level_14", 0x9AA89A), ("level_18", 0x2A2638),
     ("level_19", 0x231A12), ("level_20", 0x2E2516), ("level_21", 0x0C1018), ("level_52", 0x8C8670),
     ("level_64", 0x5E564A), ("level_283", 0x77735F), ("level_fun", 0xF2D6E4), ("level_brick", 0x9CC8EE),
+    # 2.4, appended
+    ("level_15", 0x8A8C84), ("level_22", 0x3A3E36), ("level_26", 0x2A3438), ("level_33", 0x0A1420),
+    ("level_40", 0x120406), ("level_55", 0x16140F),
 ]
 
 
@@ -1581,6 +1697,9 @@ def lang():
         "baseplate": "Baseplate", "sky_panel": "Sky", "spawn_pad": "Spawn Pad", "plastic_red": "Red Plastic Brick",
         "plastic_blue": "Blue Plastic Brick", "plastic_yellow": "Yellow Plastic Brick", "plastic_green": "Green Plastic Brick",
         "plastic_grey": "Grey Plastic Brick", "plastic_white": "White Plastic Brick",
+        "laundromat_tile": "Laundromat Tile", "washing_machine": "Washing Machine", "stairwell_wall": "Stairwell Wall",
+        "raised_floor": "Raised Floor", "server_rack": "Server Rack", "theatre_carpet": "Theatre Carpet",
+        "velvet_curtain": "Velvet Curtain", "projector_screen": "Projector Screen",
     }
     for k, v in names.items():
         L[f"block.{NS}.{k}"] = v
@@ -1720,7 +1839,9 @@ def main():
     advancements()
     world()
     shaders()
-    if "--no-sounds" not in sys.argv:
+    if "--new-sounds" in sys.argv:
+        sounds_2_4()
+    elif "--no-sounds" not in sys.argv:
         sounds()
     print("assets written to", os.path.normpath(ROOT))
 

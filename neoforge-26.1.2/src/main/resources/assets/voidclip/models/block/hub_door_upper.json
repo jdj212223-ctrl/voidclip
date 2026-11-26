@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/orientable",
+  "textures": {
+    "front": "voidclip:block/hub_door_upper",
+    "side": "voidclip:block/door_frame",
+    "top": "voidclip:block/door_frame"
+  }
+}

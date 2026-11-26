@@ -389,5 +389,23 @@
         "stream": false
       }
     ]
+  },
+  "amb_washer": {
+    "subtitle": "subtitles.voidclip.amb_washer",
+    "sounds": [
+      {
+        "name": "voidclip:amb_washer",
+        "stream": false
+      }
+    ]
+  },
+  "amb_projector": {
+    "subtitle": "subtitles.voidclip.amb_projector",
+    "sounds": [
+      {
+        "name": "voidclip:amb_projector",
+        "stream": false
+      }
+    ]
   }
 }

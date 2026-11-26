@@ -111,7 +111,33 @@ public enum BackroomsLevel {
     // 2.1. Off the chain too. A brick game nobody has joined in years: sunny, flat, plastic, deserted.
     LEVEL_BRICK("brick", 48, 0x9CC8EE, 140f, 0.06f,
             EchoProfile.reverb(0.9f, 0.9f, 0.2f, 0.5f).shape(0.3f, 0.4f, 1.2f).delays(0.12f, 0.1f).gain(0.3f)
-                    .taps(new int[]{30}, new float[]{0.12f}).voice(1.5f, 0.2f).build());
+                    .taps(new int[]{30}, new float[]{0.12f}).voice(1.5f, 0.2f).build()),
+
+    // 2.4. Appended again: bands -13 to -18.
+    // A laundromat that goes on for miles. Every machine is running. None of them has anything in it.
+    LEVEL_15("15", 5, 0x8A8C84, 40f, 0.3f,
+            EchoProfile.reverb(2.2f, 0.8f, 1.0f, 1.4f).shape(0.7f, 0.7f, 1.1f).delays(0.02f, 0.03f)
+                    .taps(new int[]{9}, new float[]{0.25f}).voice(0.4f, 0.4f).build()),
+    // Stairwells. Up is the only way, and up has no top.
+    LEVEL_22("22", 40, 0x3A3E36, 30f, 0.12f,
+            EchoProfile.reverb(5.5f, 0.9f, 1.2f, 2.2f).shape(0.4f, 0.5f, 1.4f).delays(0.04f, 0.07f).echo(0.2f, 0.45f)
+                    .taps(new int[]{14, 29}, new float[]{0.35f, 0.15f}).voice(0.9f, 0.5f).build()),
+    // The offices again, under a hand of water. The ceiling has been dripping for years.
+    LEVEL_26("26", 5, 0x2A3438, 24f, 0.2f,
+            EchoProfile.reverb(2.4f, 0.6f, 0.8f, 1.5f).delays(0.02f, 0.03f).muffle(0.7f).wrong(0.02f)
+                    .taps(new int[]{8}, new float[]{0.2f}).voice(0.4f, 0.35f).build()),
+    // A server farm, all fans and green lights, serving nobody.
+    LEVEL_33("33", 6, 0x0A1420, 28f, 0.1f,
+            EchoProfile.reverb(1.4f, 0.5f, 0.5f, 1.0f).shape(0.9f, 1f, 0.6f).muffle(0.8f)
+                    .taps(new int[]{7}, new float[]{0.15f}).voice(0.3f, 0.3f).build()),
+    // A cinema between showings. The screen is lit. Nothing is on it. Every seat is facing it.
+    LEVEL_40("40", 18, 0x120406, 34f, 0.04f,
+            EchoProfile.reverb(3.8f, 0.5f, 0.4f, 1.8f).shape(0.8f, 0.9f, 0.8f).delays(0.05f, 0.07f)
+                    .taps(new int[]{20}, new float[]{0.22f}).voice(0.8f, 0.35f).build()),
+    // Service tunnels, barely tall enough. Your own footsteps come back to you from both ends.
+    LEVEL_55("55", 3, 0x16140F, 18f, 0.08f,
+            EchoProfile.reverb(3.0f, 0.9f, 1.6f, 1.6f).shape(1f, 0.4f, 1.3f).delays(0.008f, 0.015f).echo(0.12f, 0.6f)
+                    .taps(new int[]{4, 9}, new float[]{0.35f, 0.2f}).voice(0.25f, 0.55f).build());
 
     public static final int BAND = 1 << 20;
     public static final ResourceKey<Level> DIMENSION = ResourceKey.create(Registries.DIMENSION, VoidClip.id("the_backrooms"));
@@ -120,8 +146,9 @@ public enum BackroomsLevel {
     /** The order noclipping takes you. Never back up. Level ! is always last. */
     public static final List<BackroomsLevel> CHAIN = List.of(
             LEVEL_0, LEVEL_0_2, LEVEL_1, LEVEL_2, LEVEL_3, LEVEL_4, LEVEL_5, LEVEL_6, LEVEL_7, LEVEL_8, LEVEL_9, LEVEL_10,
-            LEVEL_11, LEVEL_13, LEVEL_14, LEVEL_18, LEVEL_19, LEVEL_20, LEVEL_21, LEVEL_37, LEVEL_52, LEVEL_64, LEVEL_94,
-            LEVEL_188, LEVEL_283, LEVEL_324, LEVEL_999, LEVEL_3999, LEVEL_END);
+            LEVEL_11, LEVEL_13, LEVEL_14, LEVEL_15, LEVEL_18, LEVEL_19, LEVEL_20, LEVEL_21, LEVEL_22, LEVEL_26, LEVEL_33,
+            LEVEL_37, LEVEL_40, LEVEL_52, LEVEL_55, LEVEL_64, LEVEL_94, LEVEL_188, LEVEL_283, LEVEL_324, LEVEL_999,
+            LEVEL_3999, LEVEL_END);
     /** What the hub's doors open onto, in wall order: the chain, then the party. */
     public static final List<BackroomsLevel> HUB_DOORS = java.util.stream.Stream.concat(CHAIN.stream(),
             java.util.stream.Stream.of(LEVEL_FUN, LEVEL_BRICK)).toList();

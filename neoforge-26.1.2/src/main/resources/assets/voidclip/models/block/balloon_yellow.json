@@ -1,0 +1,109 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {
+    "b": "voidclip:block/balloon_yellow",
+    "particle": "voidclip:block/balloon_yellow"
+  },
+  "elements": [
+    {
+      "from": [
+        4.5,
+        5,
+        4.5
+      ],
+      "to": [
+        11.5,
+        14,
+        11.5
+      ],
+      "faces": {
+        "north": {
+          "texture": "#b",
+          "uv": [
+            3,
+            2,
+            10,
+            11
+          ]
+        },
+        "south": {
+          "texture": "#b",
+          "uv": [
+            3,
+            2,
+            10,
+            11
+          ]
+        },
+        "east": {
+          "texture": "#b",
+          "uv": [
+            3,
+            2,
+            10,
+            11
+          ]
+        },
+        "west": {
+          "texture": "#b",
+          "uv": [
+            3,
+            2,
+            10,
+            11
+          ]
+        },
+        "up": {
+          "texture": "#b",
+          "uv": [
+            3,
+            2,
+            10,
+            11
+          ]
+        },
+        "down": {
+          "texture": "#b",
+          "uv": [
+            3,
+            2,
+            10,
+            11
+          ]
+        }
+      }
+    },
+    {
+      "from": [
+        7.5,
+        0,
+        8
+      ],
+      "to": [
+        8.5,
+        5,
+        8
+      ],
+      "faces": {
+        "north": {
+          "texture": "#b",
+          "uv": [
+            7,
+            11,
+            8,
+            16
+          ]
+        },
+        "south": {
+          "texture": "#b",
+          "uv": [
+            7,
+            11,
+            8,
+            16
+          ]
+        }
+      }
+    }
+  ]
+}

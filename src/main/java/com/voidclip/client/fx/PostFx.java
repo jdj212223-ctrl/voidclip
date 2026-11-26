@@ -162,6 +162,11 @@ public final class PostFx {
                 // Flat noon. No shadows, no warmth, too clean.
                 case LEVEL_BRICK -> grade(0.98f, 1.0f, 1.04f, 1.1f, 1.02f, 0.25f, 0.85f, 0.15f, 0.02f);
                 case LEVEL_FUN -> grade(1.08f, 1.02f, 0.96f, 1.25f, 1.08f, 0.6f, 0.72f, 0.25f, 0.04f);
+                case LEVEL_15 -> grade(0.97f, 1.02f, 1.0f, 0.7f, 1.05f, 0.5f, 0.74f, 0.3f, 0.04f);
+                case LEVEL_22, LEVEL_55 -> grade(1.0f, 1.0f, 0.94f, 0.45f, 1.12f, 0.3f, 0.66f, 0.55f, 0.07f);
+                case LEVEL_26 -> grade(0.9f, 1.0f, 1.05f, 0.55f, 1.06f, 0.35f, 0.72f, 0.5f, 0.06f);
+                case LEVEL_33 -> grade(0.85f, 1.0f, 1.12f, 0.65f, 1.1f, 0.55f, 0.7f, 0.5f, 0.05f);
+                case LEVEL_40 -> grade(1.12f, 0.9f, 0.88f, 0.75f, 1.14f, 0.6f, 0.68f, 0.6f, 0.07f);
                 case LEVEL_13, LEVEL_19, LEVEL_20, LEVEL_64 -> grade(1.06f, 0.98f, 0.82f, 0.62f, 1.08f, 0.4f, 0.72f, 0.45f, 0.06f);
                 default -> grade(1f, 1f, 1f, 0.8f, 1.05f, 0.3f, 0.75f, 0.35f, 0.05f);
             }

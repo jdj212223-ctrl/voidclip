@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "voidclip:item/smiler_spawn_egg"
+  }
+}

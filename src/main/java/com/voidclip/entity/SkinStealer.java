@@ -1,5 +1,8 @@
 package com.voidclip.entity;
 
+import com.voidclip.entity.mimic.MovementHabits;
+import com.voidclip.entity.mimic.PlayerMotor;
+import com.voidclip.entity.mimic.PlayerlikeGoal;
 import com.voidclip.registry.ModSounds;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
@@ -17,28 +20,26 @@ import net.minecraft.world.entity.Pose;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.goal.FloatGoal;
-import net.minecraft.world.entity.ai.goal.Goal;
-import net.minecraft.world.entity.ai.goal.LookAtPlayerGoal;
 import net.minecraft.world.entity.ai.goal.MeleeAttackGoal;
-import net.minecraft.world.entity.ai.goal.RandomLookAroundGoal;
-import net.minecraft.world.entity.ai.goal.WaterAvoidingRandomStrollGoal;
 import net.minecraft.world.entity.ai.goal.target.NearestAttackableTargetGoal;
 import net.minecraft.world.entity.monster.Monster;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
+import net.minecraft.util.Mth;
 
 import javax.annotation.Nullable;
 import java.util.ArrayList;
-import java.util.EnumSet;
-import java.util.HashSet;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 
 /**
- * Level 3, Level 13. Looks exactly like someone you know, walks like them, holds what they're holding,
- * crouches at you the way they do. With voice chat it says something they said. Turn your back on it.
+ * Level 3, Level 13, Level 15, Level 22. Looks exactly like someone you know, walks like them, holds what they're
+ * holding, crouches at you the way they do. It moves like a person, not a mob: a keyboard and a mouse
+ * ({@link PlayerMotor}) driven by someone's own habits ({@link MovementHabits}), sometimes replaying the way they
+ * actually moved. With voice chat it says things they said, when they'd say them. Hit it and it acts hurt, backs off,
+ * and keeps pretending. Turn your back on it.
  */
 public class SkinStealer extends BackroomsMonster {
     public static final EntityDataAccessor<Optional<UUID>> MIMIC = SynchedEntityData.defineId(SkinStealer.class, EntityDataSerializers.OPTIONAL_UUID);
@@ -46,10 +47,17 @@ public class SkinStealer extends BackroomsMonster {
     private static final EquipmentSlot[] WORN = {EquipmentSlot.MAINHAND, EquipmentSlot.OFFHAND, EquipmentSlot.HEAD,
             EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET};
 
-    private final Set<UUID> greeted = new HashSet<>();
-    private int greet;
-    private int speakIn = 300 + 20 * 20;
+    // Built in registerGoals, which the Mob constructor calls before our field initialisers run: no initialisers here.
+    private PlayerMotor motor;
+    private PlayerlikeGoal person;
     private int closeTicks;
+    /** After it's been hit it stays in character for a good while: no reveal that could look like hitting back. */
+    private int calmUntil;
+    // the voice
+    private int speechCooldown = 20 * 15;
+    @Nullable private Mimicry.Moment queued;
+    private int queuedIn;
+    private long answered;
 
     public SkinStealer(EntityType<? extends Monster> type, Level level) {
         super(type, level);
@@ -85,11 +93,34 @@ public class SkinStealer extends BackroomsMonster {
                 return revealed() && super.canContinueToUse();
             }
         });
-        goalSelector.addGoal(2, new KeepCompanyGoal());
-        goalSelector.addGoal(6, new WaterAvoidingRandomStrollGoal(this, 0.8));
-        goalSelector.addGoal(7, new LookAtPlayerGoal(this, Player.class, 12f));
-        goalSelector.addGoal(8, new RandomLookAroundGoal(this));
+        PlayerMotor.Drive drive = new PlayerMotor.Drive(this);
+        moveControl = drive;
+        lookControl = new PlayerMotor.Look(this, () -> !revealed());
+        motor = new PlayerMotor(this, drive);
+        person = new PlayerlikeGoal(this, motor);
+        goalSelector.addGoal(2, person);
         targetSelector.addGoal(1, new NearestAttackableTargetGoal<>(this, Player.class, true));
+    }
+
+    public PlayerlikeGoal person() {
+        return person;
+    }
+
+    /** What a player's body does with its legs and the air: a little more push mid-air when sprinting. */
+    @Override
+    protected float getFlyingSpeed() {
+        return revealed() ? super.getFlyingSpeed() : isSprinting() ? 0.026f : 0.02f;
+    }
+
+    /** A player's body follows their legs, and twists back toward where they look. A mob's doesn't. */
+    @Override
+    protected float tickHeadTurn(float yRot, float animStep) {
+        if (revealed()) return super.tickHeadTurn(yRot, animStep);
+        float f = Mth.wrapDegrees(yRot - yBodyRot);
+        yBodyRot += f * 0.3f;
+        float f1 = Mth.wrapDegrees(getYRot() - yBodyRot);
+        if (Math.abs(f1) > 50f) yBodyRot += f1 - Math.signum(f1) * 50f;
+        return f1 < -90f || f1 >= 90f ? -animStep : animStep;
     }
 
     public Optional<UUID> mimic() {
@@ -113,35 +144,59 @@ public class SkinStealer extends BackroomsMonster {
             // Whatever they're holding now, it's holding too.
             for (EquipmentSlot slot : WORN) setItemSlot(slot, who.getItemBySlot(slot).copy());
         }
+        if (!revealed() && !isCustomNameVisible() && hasCustomName()) setCustomNameVisible(true);
 
         Player t = getTarget() instanceof Player p && targetable(p) ? p : null;
-        if (!revealed() && t != null) {
+        if (!revealed() && t != null && tickCount > calmUntil) {
             double d = distanceTo(t);
             closeTicks = d < 8 ? closeTicks + 1 : Math.max(0, closeTicks - 2);
-            boolean backTurned = !isLookingAt(t, this, 0.4);
+            // Really facing away, not just a washing machine in the way.
+            net.minecraft.world.phys.Vec3 to = position().subtract(t.position()).multiply(1, 0, 1);
+            boolean backTurned = to.lengthSqr() > 1e-4 && t.getViewVector(1f).multiply(1, 0, 1).normalize().dot(to.normalize()) < -0.2;
             if ((d < 2.6 && backTurned) || (closeTicks > 20 * 40 && random.nextInt(240) == 0)) reveal();
         }
+        voiceTick();
+    }
 
-        // A friend crouches at you when you look at them. So does this.
-        if (!revealed() && greet == 0 && tickCount % 5 == 0) {
-            for (Player p : level().players()) {
-                if (p.distanceToSqr(this) < 16 * 16 && !greeted.contains(p.getUUID()) && isLookingAt(p, this, 0.97)) {
-                    greeted.add(p.getUUID());
-                    greet = 20;
-                    break;
-                }
+    /** When to talk. Not on a timer: when a person would. */
+    private void voiceTick() {
+        if (revealed() || mimic().isEmpty() || !Mimicry.available()) return;
+        UUID victim = mimic().get();
+        if (queued != null && --queuedIn <= 0) {
+            Mimicry.Moment m = queued;
+            queued = null;
+            say(victim, m);
+            return;
+        }
+        if (speechCooldown > 0) {
+            speechCooldown--;
+            return;
+        }
+        Player listener = nearestTargetable(40);
+        if (listener == null) return;
+        double d = distanceTo(listener);
+        long ended = Mimicry.lastPhraseEnded(victim);
+        long now = System.currentTimeMillis();
+        if (ended > answered && now - ended < 1500) {
+            answered = ended;
+            // You said something. Half a breath later, from over there, you say something back.
+            if (d > 5 && random.nextFloat() < 0.45f) {
+                queued = Mimicry.Moment.ANSWER;
+                queuedIn = 12 + random.nextInt(30);
             }
+            return;
         }
-        if (greet > 0) {
-            greet--;
-            setPose(greet > 0 && (greet / 4) % 2 == 1 ? Pose.CROUCHING : Pose.STANDING);
+        boolean sees = hasLineOfSight(listener);
+        if (!sees && d > 9 && d < 36 && random.nextInt(160) == 0) {
+            say(victim, Mimicry.Moment.CALL); // around the corner: come here
+        } else if (sees && d > 3 && d < 14 && isLookingAt(listener, this, 0.9) && random.nextInt(260) == 0) {
+            say(victim, Mimicry.Moment.NEAR);
         }
+    }
 
-        if (!revealed() && --speakIn <= 0) {
-            Player near = nearestTargetable(24);
-            boolean spoke = near != null && mimic().isPresent() && Mimicry.speak(this, mimic().get());
-            speakIn = spoke ? 20 * (25 + random.nextInt(35)) : 20 * 10;
-        }
+    private void say(UUID victim, Mimicry.Moment m) {
+        boolean spoke = Mimicry.speak(this, victim, m);
+        speechCooldown = spoke ? 20 * (12 + random.nextInt(22)) : 20 * 4;
     }
 
     /** Someone who's inside. Not whoever is closest, if there's a choice: it wants you to recognise someone else. */
@@ -161,18 +216,51 @@ public class SkinStealer extends BackroomsMonster {
 
     private void reveal() {
         if (revealed()) return;
+        mimic().ifPresent(v -> Mimicry.speak(this, v, Mimicry.Moment.REVEAL));
         entityData.set(REVEALED, true);
         setPose(Pose.STANDING);
-        greet = 0;
+        setShiftKeyDown(false);
+        setCustomNameVisible(false);
         setSprinting(true);
         level().playSound(null, getX(), getEyeY(), getZ(), ModSounds.SKIN_STEALER_REVEAL.get(), SoundSource.HOSTILE, 1.2f, 1f);
     }
 
+    /** Pressed into a wall by its own crouch-and-stand, or a jump under a low ceiling: not worth dying of. */
+    private static boolean wall(DamageSource source) {
+        return source.is(net.minecraft.world.damagesource.DamageTypes.IN_WALL);
+    }
+
+    /** It acts hit, because a person would. It does not hit back. */
     @Override
     public boolean hurt(DamageSource source, float amount) {
+        if (!revealed() && wall(source)) return false;
         boolean hurt = super.hurt(source, amount);
-        if (hurt && !level().isClientSide) reveal();
+        if (hurt && !level().isClientSide && !revealed() && isAlive() && source.getEntity() instanceof net.minecraft.world.entity.LivingEntity) {
+            calmUntil = tickCount + 20 * 30;
+            closeTicks = 0;
+            Player by = source.getEntity() instanceof Player p ? p : null;
+            if (person != null) person.struck(by);
+            if (mimic().isPresent() && random.nextFloat() < 0.4f && speechCooldown < 20 * 8) {
+                queued = Mimicry.Moment.HURT;
+                queuedIn = 4 + random.nextInt(6);
+            }
+        }
         return hurt;
+    }
+
+    /** Debug and tests: wear this player, say something now. */
+    public void wear(ServerPlayer who) {
+        entityData.set(MIMIC, Optional.of(who.getUUID()));
+        setCustomName(Component.literal(who.getGameProfile().getName()));
+    }
+
+    public boolean sayNow(Mimicry.Moment m) {
+        return mimic().map(v -> Mimicry.speak(this, v, m)).orElse(false);
+    }
+
+    /** Gone when nobody's looking, the way it came. */
+    public void vanish() {
+        discard();
     }
 
     @Override
@@ -203,31 +291,5 @@ public class SkinStealer extends BackroomsMonster {
         super.readAdditionalSaveData(tag);
         if (tag.hasUUID("Mimic")) entityData.set(MIMIC, Optional.of(tag.getUUID("Mimic")));
         entityData.set(REVEALED, tag.getBoolean("Revealed"));
-    }
-
-    /** Walks over like anyone would, stops a polite distance away, and waits with you. */
-    private class KeepCompanyGoal extends Goal {
-        KeepCompanyGoal() {
-            setFlags(EnumSet.of(Flag.MOVE, Flag.LOOK));
-        }
-
-        @Override
-        public boolean canUse() {
-            return !revealed() && getTarget() instanceof Player p && targetable(p) && distanceToSqr(p) < 32 * 32;
-        }
-
-        @Override
-        public void tick() {
-            if (!(getTarget() instanceof Player p)) return;
-            double d = distanceTo(p);
-            if (d > 4.5) getNavigation().moveTo(p, d > 12 ? 1.1 : 0.9);
-            else getNavigation().stop();
-            getLookControl().setLookAt(p, 20, 20);
-        }
-
-        @Override
-        public void stop() {
-            getNavigation().stop();
-        }
     }
 }

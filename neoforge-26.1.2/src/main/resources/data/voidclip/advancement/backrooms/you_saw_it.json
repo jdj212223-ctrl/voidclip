@@ -1,0 +1,26 @@
+{
+  "display": {
+    "icon": {
+      "id": "voidclip:bacteria_spawn_egg"
+    },
+    "title": {
+      "translate": "advancements.voidclip.you_saw_it.title"
+    },
+    "description": {
+      "translate": "advancements.voidclip.you_saw_it.description"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": false,
+    "hidden": true
+  },
+  "criteria": {
+    "e": {
+      "trigger": "voidclip:event",
+      "conditions": {
+        "event": "you_saw_it"
+      }
+    }
+  },
+  "parent": "voidclip:backrooms/root"
+}

@@ -63,6 +63,15 @@ public final class Director {
             case LEVEL_FUN -> new Rule(ModEntities.PARTYGOER, 0.2, 4, 14, 30, 1, false, false);
             // Placed around the map. Nobody placed them.
             case LEVEL_BRICK -> new Rule(ModEntities.NOOB, 0.45, 10, 14, 44, 1, false, false);
+            // 2.4. Someone else doing their laundry. You know them.
+            case LEVEL_15 -> new Rule(ModEntities.SKIN_STEALER, 0.07, 1, 18, 34, 1, false, false);
+            // A friend's voice, a few flights up. It's coming down.
+            case LEVEL_22 -> new Rule(ModEntities.SKIN_STEALER, 0.09, 1, 14, 28, 1, false, false);
+            case LEVEL_26 -> new Rule(ModEntities.POOL_CREATURE, 0.1, 2, 10, 26, 1, true, false);
+            case LEVEL_33 -> new Rule(ModEntities.FACELING, 0.12, 2, 14, 30, 1, false, false);
+            // Every seat faces the screen. Some of the faces in them turn round.
+            case LEVEL_40 -> new Rule(ModEntities.SMILER, 0.14, 3, 14, 34, 1, false, true);
+            case LEVEL_55 -> new Rule(ModEntities.HOUND, 0.08, 2, 20, 40, 1, false, false);
             default -> null; // 324 has nothing. That's the point. 21 has the announcements.
         };
     }

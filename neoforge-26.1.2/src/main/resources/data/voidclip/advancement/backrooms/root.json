@@ -1,0 +1,26 @@
+{
+  "display": {
+    "icon": {
+      "id": "voidclip:yellow_wallpaper"
+    },
+    "title": {
+      "translate": "advancements.voidclip.root.title"
+    },
+    "description": {
+      "translate": "advancements.voidclip.root.description"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": false,
+    "hidden": false,
+    "background": "voidclip:textures/block/yellow_wallpaper.png"
+  },
+  "criteria": {
+    "e": {
+      "trigger": "voidclip:event",
+      "conditions": {
+        "event": "entered"
+      }
+    }
+  }
+}

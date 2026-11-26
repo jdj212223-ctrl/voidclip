@@ -1,5 +1,72 @@
 # Changelog
 
+## 2.4.0
+
+The biggest one yet: six new levels, a Skin-Stealer that really passes for a person, a far better borrowed voice, and
+a second edition of the mod for **NeoForge 26.1.2**.
+
+### Six new levels
+All in the noclip chain, all behind a hub door, all with their own fog, colour grade, echo and distant ambience.
+- **Level 15, the Laundromat.** Miles of it. Rows of washing machines stacked two high, folding tables, plastic
+  chairs facing the machines as if someone's waiting for a load. Every machine sounds like it's running. Someone you
+  know is doing their laundry here.
+- **Level 22, the Stairwells.** Concrete stairwells side by side, connected at the bottom. Stairs spiral up past
+  painted-shut landing doors (a few aren't), a waist-high rail, and a shaft down the middle with something flat and
+  black at the bottom. Up has no top. A friend's voice, a few flights up, is coming down.
+- **Level 26, the Drowned Offices.** The offices again, the floor gone soft under standing water, the ceiling stained
+  from years of dripping. Something lives in the deeper puddles.
+- **Level 33, the Server Farm.** Aisles of server racks with blinking lights on a raised floor, cable trays overhead,
+  cold blue, the hum of fans serving nobody.
+- **Level 40, the Cinema.** Auditoriums between showings: a lit screen with nothing on it, rows of red seats raked up
+  into the dark, velvet walls, side doors onto the next screen along. Some of the faces in the seats turn round.
+- **Level 55, the Tunnels.** Service tunnels barely tall enough, pipes overhead, emergency lights, your own footsteps
+  coming back from both ends.
+- New blocks: Laundromat Tile, Washing Machine, Stairwell Wall, Raised Floor, Server Rack, Theatre Carpet, Velvet
+  Curtain, Projector Screen. New ambience: an empty washing machine spinning, a projector running without film.
+
+### The Skin-Stealer, rebuilt
+- **It moves like a player, because it uses a player's controls.** It has a virtual keyboard and mouse: W/A/S/D keys
+  relative to where it's looking, a mouse that turns with a little lag and a little shake, sprint only going forwards,
+  sneaking at a player's sneak speed, and exactly a player's walking physics (4.3 blocks a second walking, it's
+  measured in the tests). No more gliding from block to block: it steers, cuts corners, rounds turns, glances into
+  side passages, looks over its shoulder, stops for no reason and looks around, jumps up steps and sometimes just for
+  fun.
+- **It copies how you move.** VoidClip watches how each player moves: how often they sprint, strafe, jump, crouch-spam
+  and swing, how long they stop for, how fast they flick their mouse. A Skin-Stealer wearing you moves with your
+  habits, and every so often replays a couple of seconds of exactly what your keys and mouse did. (Memory only, never
+  saved, gone when you log out.)
+- **Hit it and it doesn't fight back.** It flinches, backs away from you holding S with a few crouches, the way a
+  person would, and keeps pretending. Keep hitting it and it runs, and when nobody's looking it's gone. Being hit no
+  longer makes it reveal itself; for 30 seconds after a hit it won't reveal at all, so it never looks like
+  retaliation. (It still drops the act if you turn your back on it up close.)
+- It keeps company with you at a polite distance, looks where you're looking, gets bored and wanders off and drifts
+  back, and its name tag shows like a player's (hidden while it crouches, gone when it stops pretending).
+- Turning your back is now judged by where you're facing, not by whether a washing machine is in the way.
+
+### Its voice (Simple Voice Chat)
+- **Whole phrases.** Your speech is kept as whole phrases, cut at your pauses, with the pauses between words kept,
+  instead of random slices. Same privacy rules as before: at most 10 seconds per player, memory only, never on disk or
+  in a log, dropped when you leave the backrooms, log out or opt out (`/voidclip voicemimic off`), server-wide switch
+  `skinStealerVoiceMimic`.
+- **At the right moments.** It answers you a moment after you stop talking (never with what you just said), calls
+  you from around a corner when it's out of sight, makes small talk when you're looking at it, yelps when you hit it,
+  and its voice goes with it when it stops pretending. It never talks over you.
+- **Distance and echo, per listener.** Everyone near it hears their own version: far voices lose their highs and
+  gain more of the room; through a wall or round a corner it's muffled; every level's echo is applied (the stairwells
+  ring, the tunnels flutter, the cinema swallows it). Close up and in plain sight it's very nearly just you: the
+  "garbling" is now rare and subtle, a hair of pitch and the odd caught syllable.
+
+### NeoForge 26.1.2 edition
+- VoidClip now also builds for **NeoForge 26.1.2** (Java 25), from `neoforge-26.1.2/`, with everything above.
+  Differences: Veil isn't available on 26.1, so that edition uses the vanilla "wrongness" post effect only; spawn
+  eggs have their own textures (26.1 dropped tinted eggs).
+- GitHub Actions builds and tests both editions on every push.
+
+### For testers (op)
+- `/voidclip mimic spawn` puts a Skin-Stealer wearing you six blocks ahead; `/voidclip mimic info` shows what it has
+  learnt about how you move and what it's doing; `/voidclip mimic testvoice` feeds it a made-up synthetic voice (not
+  yours) so the voice path can be heard without a microphone.
+
 ## 2.3.0
 
 - **It grabs back.** When you struggle free of a Bacteria, there's a 1 in 4 chance it isn't done with you and grabs

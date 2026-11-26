@@ -21,6 +21,12 @@ repositories {
         content { includeGroup 'de.maxhenkel.voicechat' }
     }
     maven {
+        // Simple Voice Chat itself, only for dev runs with -Psvc
+        name = 'modrinth'
+        url = 'https://api.modrinth.com/maven'
+        content { includeGroup 'maven.modrinth' }
+    }
+    maven {
         // Veil (FoundryMC) and its molang/glsl deps
         name = 'blamejared'
         url = 'https://maven.blamejared.com'
@@ -46,6 +52,11 @@ neoForge {
         client {
             client()
             systemProperty 'neoforge.enabledGameTestNamespaces', project.mod_id
+            // ./gradlew runClient -Ptour: a scripted walk through the new things, with screenshots, then quit.
+            if (project.hasProperty('tour')) {
+                systemProperty 'voidclip.tour', project.property('tour').toString()
+                programArguments.addAll '--width', '1280', '--height', '720'
+            }
         }
         server {
             server()
@@ -57,6 +68,7 @@ neoForge {
             systemProperty 'neoforge.enabledGameTestNamespaces', project.mod_id
         }
         configureEach {
+            if (project.hasProperty('svc')) systemProperty 'voidclip.voiceDebug', 'true'
             systemProperty 'forge.logging.markers', 'REGISTRIES'
             logLevel = org.slf4j.event.Level.INFO
         }
@@ -75,6 +87,10 @@ dependencies {
     // Veil: optional. Only client/fx/veil/ touches it; without it the vanilla post shader is used.
     compileOnly "foundry.veil:veil-neoforge-${minecraft_version}:${veil_version}"
     // Dev runs load Veil only when asked: ./gradlew runClient -Pveil
+    // ./gradlew runClient -Psvc: with Simple Voice Chat loaded, to try the voice mimicry.
+    if (project.hasProperty('svc')) {
+        runtimeOnly "maven.modrinth:simple-voice-chat:neoforge-1.21.1-2.6.27"
+    }
     if (project.hasProperty('veil')) {
         runtimeOnly "foundry.veil:veil-neoforge-${minecraft_version}:${veil_version}"
     }

@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "voidclip:block/streamer"
+    },
+    "facing=east": {
+      "model": "voidclip:block/streamer",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "voidclip:block/streamer",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "voidclip:block/streamer",
+      "y": 270
+    }
+  }
+}

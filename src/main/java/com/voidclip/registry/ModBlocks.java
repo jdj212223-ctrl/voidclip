@@ -98,6 +98,19 @@ public final class ModBlocks {
     public static final DeferredBlock<Block> PLASTIC_GREY = simple("plastic_grey", plastic(MapColor.STONE));
     public static final DeferredBlock<Block> PLASTIC_WHITE = simple("plastic_white", plastic(MapColor.SNOW));
 
+    // 2.4: Level 15, 22, 33, 40
+    public static final DeferredBlock<Block> LAUNDROMAT_TILE = simple("laundromat_tile", props(MapColor.QUARTZ, SoundType.CALCITE));
+    public static final DeferredBlock<Block> STAIRWELL_WALL = simple("stairwell_wall", props(MapColor.COLOR_LIGHT_GREEN, SoundType.STONE));
+    public static final DeferredBlock<Block> RAISED_FLOOR = simple("raised_floor", props(MapColor.METAL, SoundType.METAL));
+    public static final DeferredBlock<Block> THEATRE_CARPET = simple("theatre_carpet", props(MapColor.COLOR_RED, SoundType.WOOL));
+    public static final DeferredBlock<Block> VELVET_CURTAIN = simple("velvet_curtain", props(MapColor.COLOR_RED, SoundType.WOOL));
+    /** Lit by a projector with no film in it. */
+    public static final DeferredBlock<Block> PROJECTOR_SCREEN = simple("projector_screen", props(MapColor.SNOW, SoundType.WOOL).lightLevel(s -> 12));
+    public static final DeferredBlock<DecorFacingBlock> WASHING_MACHINE = withItem(BLOCKS.registerBlock("washing_machine",
+            DecorFacingBlock::new, props(MapColor.SNOW, SoundType.METAL)));
+    public static final DeferredBlock<DecorFacingBlock> SERVER_RACK = withItem(BLOCKS.registerBlock("server_rack",
+            DecorFacingBlock::new, props(MapColor.COLOR_BLACK, SoundType.METAL).lightLevel(s -> 3)));
+
     public static final DeferredBlock<RotatedPillarBlock> PIPE = withItem(BLOCKS.registerBlock("pipe", RotatedPillarBlock::new,
             props(MapColor.METAL, SoundType.COPPER)));
 

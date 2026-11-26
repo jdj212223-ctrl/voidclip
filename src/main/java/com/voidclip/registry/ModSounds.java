@@ -55,6 +55,8 @@ public final class ModSounds {
     // 2.1
     public static final DeferredHolder<SoundEvent, SoundEvent> AMB_OOF = reg("amb_oof");
     public static final DeferredHolder<SoundEvent, SoundEvent> AMB_SERVER = reg("amb_server");
+    public static final DeferredHolder<SoundEvent, SoundEvent> AMB_WASHER = reg("amb_washer");
+    public static final DeferredHolder<SoundEvent, SoundEvent> AMB_PROJECTOR = reg("amb_projector");
     public static final DeferredHolder<SoundEvent, SoundEvent> NOOB_CRACK = reg("noob_crack");
     public static final DeferredHolder<SoundEvent, SoundEvent> DITHER_HATCH = reg("dither_hatch");
     public static final DeferredHolder<SoundEvent, SoundEvent> DITHER_CHASE = reg("dither_chase");

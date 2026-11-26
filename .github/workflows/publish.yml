@@ -46,3 +46,40 @@ jobs:
             simple-voice-chat(optional){modrinth:9eGKb6K1}{curseforge:416089}
             veil(optional){modrinth:3KUWeVhG}
           fail-mode: skip
+
+  # The 26.1.2 edition, built from neoforge-26.1.2/, published alongside as its own version.
+  publish-26-1-2:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: neoforge-26.1.2
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 25
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Build
+        run: ./gradlew build
+
+      - name: Publish to Modrinth and CurseForge
+        uses: Kir-Antipov/mc-publish@v3.3
+        with:
+          modrinth-id: ${{ vars.MODRINTH_ID }}
+          modrinth-token: ${{ secrets.MODRINTH_TOKEN }}
+          curseforge-id: ${{ vars.CURSEFORGE_ID }}
+          curseforge-token: ${{ secrets.CURSEFORGE_TOKEN }}
+          files: neoforge-26.1.2/build/libs/!(*-@(dev|sources|javadoc)).jar
+          name: VoidClip ${{ github.event.release.tag_name || 'dev' }} (26.1.2)
+          version: ${{ github.event.release.tag_name || github.sha }}+26.1.2
+          changelog: ${{ github.event.release.body }}
+          loaders: neoforge
+          game-versions: 26.1.2
+          java: 25
+          dependencies: |
+            simple-voice-chat(optional){modrinth:9eGKb6K1}{curseforge:416089}
+          fail-mode: skip

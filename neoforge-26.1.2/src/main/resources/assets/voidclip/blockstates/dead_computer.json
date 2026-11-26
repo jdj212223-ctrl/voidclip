@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "voidclip:block/dead_computer"
+    },
+    "facing=east": {
+      "model": "voidclip:block/dead_computer",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "voidclip:block/dead_computer",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "voidclip:block/dead_computer",
+      "y": 270
+    }
+  }
+}

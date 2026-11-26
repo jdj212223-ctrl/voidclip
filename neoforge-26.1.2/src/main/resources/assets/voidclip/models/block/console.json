@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/orientable",
+  "textures": {
+    "front": "voidclip:block/console_front",
+    "side": "voidclip:block/console_side",
+    "top": "voidclip:block/console_side"
+  }
+}

@@ -1,0 +1,26 @@
+{
+  "display": {
+    "icon": {
+      "id": "voidclip:pool_tile"
+    },
+    "title": {
+      "translate": "advancements.voidclip.there_is_nothing_here.title"
+    },
+    "description": {
+      "translate": "advancements.voidclip.there_is_nothing_here.description"
+    },
+    "frame": "goal",
+    "show_toast": true,
+    "announce_to_chat": false,
+    "hidden": true
+  },
+  "criteria": {
+    "e": {
+      "trigger": "voidclip:event",
+      "conditions": {
+        "event": "there_is_nothing_here"
+      }
+    }
+  },
+  "parent": "voidclip:backrooms/root"
+}
